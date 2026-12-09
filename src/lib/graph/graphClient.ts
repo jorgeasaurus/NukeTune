@@ -66,7 +66,7 @@ function acquireTokenInteractively(
   return interactiveRequest;
 }
 
-export async function getGraphClient(): Promise<Client> {
+async function getGraphClient(): Promise<Client> {
   const accessToken = await getAccessToken();
 
   return Client.init({

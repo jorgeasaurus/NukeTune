@@ -2,12 +2,12 @@ import { useId, useState } from "react";
 import { useNukeTuneStore } from "~/store";
 import { useIntune } from "~/hooks/useIntune";
 import { DANGER_LEVEL_STYLES } from "~/components/ui/dangerLevel";
+import { isSelectableCategory } from "~/lib/intune/categories";
 import type { CategoryState, DangerLevel } from "~/types/intune";
 import { CategoryCard } from "./CategoryCard";
 import {
   getBulkToggleIds,
   groupBySeverity,
-  isSelectableCategory,
   matchesCategoryQuery,
 } from "./categoryFilter";
 

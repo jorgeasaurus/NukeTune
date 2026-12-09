@@ -30,8 +30,43 @@ function walk(dir, pattern) {
   return results;
 }
 
-const IMPORT_RE =
-  /(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g;
+/**
+ * Strips block and line comments while preserving string literals so regex
+ * import extraction never matches commented-out code.
+ *
+ * @param {string} source
+ * @returns {string}
+ */
+function stripComments(source) {
+  return source.replace(
+    /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+    (match) => (match.startsWith("/") ? "" : match),
+  );
+}
+
+/**
+ * Extracts static `import ... from "..."`, side-effect `import "..."`,
+ * `export ... from "..."`, and dynamic `import("...")` specifiers.
+ *
+ * @param {string} source
+ * @returns {string[]}
+ */
+function extractImportSpecifiers(source) {
+  const cleaned = stripComments(source);
+  /** @type {string[]} */
+  const specifiers = [];
+  const patterns = [
+    /(?:^|[;\n])\s*import\s+(?:type\s+)?(?:[^;"'\n]+?\s+from\s+)?["']([^"']+)["']/g,
+    /(?:^|[;\n])\s*export\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+["']([^"']+)["']/g,
+    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+  ];
+  for (const re of patterns) {
+    for (const match of cleaned.matchAll(re)) {
+      if (match[1]) specifiers.push(match[1]);
+    }
+  }
+  return specifiers;
+}
 
 /**
  * @param {string} fromFile
@@ -112,6 +147,8 @@ function layerOf(absPath) {
 
 test("src/ forms a strict layered DAG with zero circular dependencies", () => {
   const codeFiles = walk(SRC, /\.(ts|tsx|js|jsx)$/);
+  const uiDir = path.join(SRC, "components", "ui");
+  const libDir = path.join(SRC, "lib");
   /** @type {Map<string, string[]>} */
   const graph = new Map();
   /** @type {string[]} */
@@ -125,9 +162,7 @@ test("src/ forms a strict layered DAG with zero circular dependencies", () => {
 
     /** @type {string[]} */
     const deps = [];
-    for (const match of content.matchAll(IMPORT_RE)) {
-      const specifier = match[1];
-      if (!specifier) continue;
+    for (const specifier of extractImportSpecifiers(content)) {
       const target = resolveLocalImport(file, specifier);
       if (!target || !target.startsWith(SRC)) continue;
       deps.push(target);
@@ -136,6 +171,12 @@ test("src/ forms a strict layered DAG with zero circular dependencies", () => {
       if (!allowed.has(toLayer)) {
         layerViolations.push(
           `${rel(file)} (${fromLayer}) -> ${rel(target)} (${toLayer})`,
+        );
+      }
+
+      if (file.startsWith(uiDir) && target.startsWith(libDir)) {
+        layerViolations.push(
+          `${rel(file)} (components/ui) -> ${rel(target)} (lib)`,
         );
       }
     }
@@ -196,20 +237,37 @@ test("Microsoft Global Commercial cloud origins live only in commercialCloud.js"
   );
 });
 
-test("NEXT_PUBLIC_* process.env reads live only in src/env.js", () => {
+test("NEXT_PUBLIC_* reads stay centralized and every key is declared in src/env.js", () => {
   const envFile = path.join(SRC, "env.js");
-  const offenders = walk(SRC, /\.(ts|tsx|js|jsx)$/)
-    .filter((file) => file !== envFile)
-    .filter((file) =>
-      /process\.env\.NEXT_PUBLIC_/.test(fs.readFileSync(file, "utf8")),
-    )
-    .map(rel);
+  const msalConfigFile = path.join(SRC, "lib", "msal", "msalConfig.ts");
+  const allowedReaders = new Set([envFile, msalConfigFile]);
 
-  assert.deepEqual(
-    offenders,
-    [],
-    "Read NEXT_PUBLIC_* environment variables via ~/env instead of process.env",
+  const envSource = fs.readFileSync(envFile, "utf8");
+  const declaredKeys = new Set(
+    [...envSource.matchAll(/\b(NEXT_PUBLIC_[A-Z0-9_]+)\s*:/g)].map((m) => m[1]),
   );
+  assert.ok(declaredKeys.size >= 2, "src/env.js declares NEXT_PUBLIC_* schema");
+
+  const offenders = [];
+  const undeclared = [];
+
+  for (const file of walk(SRC, /\.(ts|tsx|js|jsx)$/)) {
+    const source = stripComments(fs.readFileSync(file, "utf8"));
+    const matches = [...source.matchAll(/process\.env\.(NEXT_PUBLIC_[A-Z0-9_]+)/g)];
+    if (matches.length === 0) continue;
+
+    if (!allowedReaders.has(file)) {
+      offenders.push(rel(file));
+    }
+    for (const match of matches) {
+      if (match[1] && !declaredKeys.has(match[1])) {
+        undeclared.push(`${rel(file)}: ${match[1]}`);
+      }
+    }
+  }
+
+  assert.deepEqual(offenders, [], "Unexpected process.env.NEXT_PUBLIC_* readers");
+  assert.deepEqual(undeclared, [], "Every NEXT_PUBLIC_* key must be declared in src/env.js");
 });
 
 test("legacy CSS aliases and dead CSS classes are absent from src/", () => {

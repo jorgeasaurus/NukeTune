@@ -1,7 +1,7 @@
 /**
  * Browser file-download helpers for CSV and JSON exports.
  */
-export function downloadFile(
+function downloadFile(
   content: string,
   filename: string,
   mimeType: string,

@@ -120,18 +120,21 @@ export function useIntune() {
     await runDeletion("failed", useNukeTuneStore.getState().dryRun);
   }, [runDeletion]);
 
-  const exportLog = useCallback(() => {
-    const { deletionLog, dryRun, tenantId, tenantDomain } =
-      useNukeTuneStore.getState();
-    const csv = exportLogToCsv(deletionLog);
-    const filename = buildExportFilename(
-      dryRun ? "dry-run-log" : "deletion-log",
-      { id: tenantId, domain: tenantDomain },
-      new Date(),
-      "csv",
-    );
-    downloadCsv(csv, filename);
-  }, []);
+  const exportLog = useCallback(
+    (tenant?: Pick<InventoryTenant, "id" | "domain">) => {
+      const { deletionLog, dryRun, tenantId, tenantDomain } =
+        useNukeTuneStore.getState();
+      const csv = exportLogToCsv(deletionLog);
+      const filename = buildExportFilename(
+        dryRun ? "dry-run-log" : "deletion-log",
+        tenant ?? { id: tenantId, domain: tenantDomain },
+        new Date(),
+        "csv",
+      );
+      downloadCsv(csv, filename);
+    },
+    [],
+  );
 
   /**
    * Downloads the loaded objects of the selected categories. This is an

@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useNukeTuneStore, useDeletionStats } from "~/store";
 import { useIntune } from "~/hooks/useIntune";
 import { useModalA11y } from "~/hooks/useModalA11y";
+import { useTenantDisplay } from "~/hooks/useTenantIdentity";
 import { sortByDeletionOrder } from "~/lib/intune/deletionOrder";
 import { countRetryableFailures } from "~/lib/intune/deletionRun";
 import { CategoryRunProgress } from "./CategoryRunProgress";
@@ -30,6 +31,7 @@ export function DeletionProgress() {
   );
   const retryableCount = useNukeTuneStore((state) => countRetryableFailures(state.categories));
   const stats = useDeletionStats();
+  const tenant = useTenantDisplay();
   const { exportLog, retryFailed } = useIntune();
 
   const isDeleting = deletionPhase === "deleting";
@@ -42,7 +44,10 @@ export function DeletionProgress() {
       : 0;
 
   const handleClose = () => {
-    if (isDeleting && !isPaused) {
+    // Never dismiss while a run is still in flight (even if paused): doing so
+    // would unpause/orphan the background deletion loop. Require explicit
+    // Cancel or completion first.
+    if (!isComplete) {
       return;
     }
     // A dry run changed nothing; go back to the preview with selections intact.
@@ -207,7 +212,9 @@ export function DeletionProgress() {
             )}
             <button
               type="button"
-              onClick={exportLog}
+              onClick={() =>
+                exportLog({ id: tenant.tenantId, domain: tenant.domain })
+              }
               className={`btn-terminal ${
                 isComplete ? `sm:ml-auto ${retryableCount > 0 ? "" : "col-span-2 sm:col-span-1"}` : ""
               }`}

@@ -20,12 +20,15 @@ import {
   applySelectOnlyObjects,
   applyTargetsSelection,
   beginDeletionRunState,
+  closePreviewState,
   completeCategoryLoadState,
+  completeDeletionRunState,
   createInitialWorkflowState,
   failCategoryLoadState,
   finishDryRunState,
   openPreviewState,
   resetTenantSessionState,
+  resetWorkflowState,
   selectAllSelectableCategories,
   setCategoriesSelection,
   toggleCategorySelection,
@@ -193,10 +196,10 @@ export const useNukeTuneStore = create<NukeTuneState>()(
       beginDeletionRun: (plan, options) =>
         set((state) => beginDeletionRunState(state, plan, options)),
 
-      completeDeletionRun: () => set({ deletionPhase: "complete" }),
+      completeDeletionRun: () =>
+        set((state) => completeDeletionRunState(state.deletionPhase)),
 
-      finishDryRun: () =>
-        set((state) => finishDryRunState(state.categories)),
+      finishDryRun: () => set((state) => finishDryRunState(state)),
 
       recordDeletionResult: (entry) =>
         set((state) => ({
@@ -209,7 +212,8 @@ export const useNukeTuneStore = create<NukeTuneState>()(
       openPreview: () =>
         set((state) => openPreviewState(state.deletionPhase)),
 
-      closePreview: () => set({ deletionPhase: "idle" }),
+      closePreview: () =>
+        set((state) => closePreviewState(state.deletionPhase)),
 
       pauseDeletion: () => set({ isPaused: true }),
 
@@ -217,7 +221,7 @@ export const useNukeTuneStore = create<NukeTuneState>()(
 
       cancelDeletion: () => set({ shouldCancel: true, isPaused: false }),
 
-      reset: () => set(createInitialWorkflowState()),
+      reset: () => set((state) => resetWorkflowState(state.deletionPhase)),
     }),
     { name: "NukeTuneStore" },
   ),

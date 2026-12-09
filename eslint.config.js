@@ -71,6 +71,14 @@ export default tseslint.config(
         "~/hooks/**",
         "~/components/**",
         "~/pages/**",
+        "../env*",
+        "../utils/**",
+        "../lib/**",
+        "../store",
+        "../store/**",
+        "../hooks/**",
+        "../components/**",
+        "../pages/**",
       ],
       "src/types is Layer 0 and must not import from higher layers.",
     ),
@@ -86,7 +94,9 @@ export default tseslint.config(
         "~/hooks/**",
         "~/components/**",
         "~/pages/**",
+        "../env*",
         "../lib/**",
+        "../store",
         "../store/**",
         "../hooks/**",
         "../components/**",
@@ -104,10 +114,12 @@ export default tseslint.config(
         "~/hooks/**",
         "~/components/**",
         "~/pages/**",
+        "../store",
         "../store/**",
         "../hooks/**",
         "../components/**",
         "../pages/**",
+        "../../store",
         "../../store/**",
         "../../hooks/**",
         "../../components/**",
@@ -147,14 +159,21 @@ export default tseslint.config(
   {
     files: ["src/components/ui/**/*.{ts,tsx,js,jsx}"],
     rules: restrictLayers(
-      ["~/lib/auth/**", "~/lib/graph/**", "~/lib/intune/**"],
-      "src/components/ui must stay decoupled from auth/Graph/Intune service adapters; use hooks or domain components.",
+      [
+        "~/lib/auth/**",
+        "~/lib/graph/**",
+        "~/lib/intune/**",
+        "~/lib/msal",
+        "~/lib/msal/**",
+        "../../lib/**",
+      ],
+      "src/components/ui must stay decoupled from auth/Graph/Intune/MSAL adapters; use hooks or domain components.",
     ),
   },
   // Environment SSOT (see docs/architecture/adr/ADR-0002-config-and-cloud-ssot.md)
   {
     files: ["src/**/*.{ts,tsx,js,jsx}"],
-    ignores: ["src/env.js"],
+    ignores: ["src/env.js", "src/lib/msal/msalConfig.ts"],
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -162,7 +181,7 @@ export default tseslint.config(
           selector:
             'MemberExpression[object.object.name="process"][object.property.name="env"][property.name=/^NEXT_PUBLIC_/]',
           message:
-            "Read NEXT_PUBLIC_* environment variables from ~/env instead of process.env directly.",
+            "Declare NEXT_PUBLIC_* variables in src/env.js and centralize client MSAL env reads in src/lib/msal/msalConfig.ts.",
         },
       ],
     },

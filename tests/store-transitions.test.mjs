@@ -5,13 +5,16 @@ import {
   applySelectOnlyObjects,
   applyTargetsSelection,
   beginDeletionRunState,
+  closePreviewState,
   completeCategoryLoadState,
+  completeDeletionRunState,
   createInitialCategories,
   createInitialWorkflowState,
   failCategoryLoadState,
   finishDryRunState,
   openPreviewState,
   resetTenantSessionState,
+  resetWorkflowState,
   selectAllSelectableCategories,
   setCategoriesSelection,
   toggleCategorySelection,
@@ -194,12 +197,34 @@ test("workflow phase guards prevent reopening preview mid-run and finishDryRun r
   );
   assert.equal("deletionLog" in retryStarted, false);
 
-  const afterDryRun = finishDryRunState(started.categories ?? []);
+  const afterDryRun = finishDryRunState({
+    categories: started.categories ?? [],
+    deletionPhase: "complete",
+  });
   assert.equal(afterDryRun.deletionPhase, "preview");
   assert.equal(afterDryRun.dryRun, false);
   assert.deepEqual(afterDryRun.deletionLog, []);
-  assert.equal(afterDryRun.categories[0].runTotal, 0);
-  assert.equal(afterDryRun.categories[0].objects.length, 3);
+  assert.equal(afterDryRun.categories?.[0]?.runTotal, 0);
+  assert.equal(afterDryRun.categories?.[0]?.objects.length, 3);
+
+  // Active deleting runs cannot be dismissed, closed, or unpaused without
+  // explicit cancellation or resetTenantSessionState (which bumps sessionEpoch).
+  assert.deepEqual(
+    finishDryRunState({
+      categories: started.categories ?? [],
+      deletionPhase: "deleting",
+    }),
+    {},
+  );
+  assert.deepEqual(closePreviewState("deleting"), {});
+  assert.deepEqual(closePreviewState("complete"), {});
+  assert.deepEqual(closePreviewState("preview"), { deletionPhase: "idle" });
+  assert.deepEqual(completeDeletionRunState("deleting"), {
+    deletionPhase: "complete",
+  });
+  assert.deepEqual(completeDeletionRunState("idle"), {});
+  assert.deepEqual(resetWorkflowState("deleting"), {});
+  assert.equal(resetWorkflowState("complete").deletionPhase, "idle");
 });
 
 test("resetTenantSessionState atomically clears tenant metadata, resets workflow and bumps sessionEpoch", () => {

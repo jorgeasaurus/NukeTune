@@ -9,8 +9,6 @@ import { isSelectedForDeletion } from "../../utils/objectSelection.js";
  * @typedef {import("../../types/intune").DangerLevel} DangerLevel
  */
 
-export { isSelectableCategory };
-
 /** Display order of severity sections, most dangerous first. */
 export const SEVERITY_ORDER = /** @type {const} */ (["critical", "high", "medium", "low"]);
 

@@ -84,7 +84,7 @@ export function createInitialWorkflowState() {
  * @param {readonly ObjectSelectionTarget[]} targets
  * @returns {Map<string, string[]>}
  */
-export function groupTargetsByCategory(targets) {
+function groupTargetsByCategory(targets) {
   /** @type {Map<string, string[]>} */
   const byCategory = new Map();
   for (const target of targets) {
@@ -237,6 +237,17 @@ export function openPreviewState(currentPhase) {
 }
 
 /**
+ * Closes preview only when currently in `"preview"`; never interrupts an
+ * active or completed deletion dialog.
+ *
+ * @param {DeletionPhase} currentPhase
+ * @returns {Partial<WorkflowState>}
+ */
+export function closePreviewState(currentPhase) {
+  return currentPhase === "preview" ? { deletionPhase: "idle" } : {};
+}
+
+/**
  * Atomically transitions into a deletion or dry-run execution.
  *
  * @param {WorkflowState} state
@@ -256,20 +267,45 @@ export function beginDeletionRunState(state, plan, options) {
 }
 
 /**
- * Leaves a finished dry run and returns to the unchanged preview.
+ * Marks a running deletion complete. Ignored if not currently deleting.
  *
- * @param {readonly CategoryState[]} categories
- * @returns {WorkflowState}
+ * @param {DeletionPhase} currentPhase
+ * @returns {Partial<WorkflowState>}
  */
-export function finishDryRunState(categories) {
+export function completeDeletionRunState(currentPhase) {
+  return currentPhase === "deleting" ? { deletionPhase: "complete" } : {};
+}
+
+/**
+ * Leaves a finished dry run and returns to the unchanged preview.
+ * Guarded to `"complete"` so an in-flight dry run can never be orphaned.
+ *
+ * @param {Pick<WorkflowState, "categories" | "deletionPhase">} state
+ * @returns {Partial<WorkflowState>}
+ */
+export function finishDryRunState(state) {
+  if (state.deletionPhase !== "complete") return {};
   return {
-    categories: beginRun(categories, []),
+    categories: beginRun(state.categories, []),
     deletionPhase: "preview",
     isPaused: false,
     shouldCancel: false,
     dryRun: false,
     deletionLog: [],
   };
+}
+
+/**
+ * Resets workflow state when no deletion run is actively in flight.
+ * To abort an active run across sessions, use `resetTenantSessionState`
+ * (which bumps `sessionEpoch`).
+ *
+ * @param {DeletionPhase} currentPhase
+ * @returns {Partial<WorkflowState>}
+ */
+export function resetWorkflowState(currentPhase) {
+  if (currentPhase === "deleting") return {};
+  return createInitialWorkflowState();
 }
 
 /**
