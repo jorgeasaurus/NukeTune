@@ -1,12 +1,15 @@
+import { useId } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useNukeTuneStore, useDeletionStats } from "~/store";
 import { useIntune } from "~/hooks/useIntune";
+import { useModalA11y } from "~/hooks/useModalA11y";
 import { sortByDeletionOrder } from "~/lib/intune/deletionOrder";
 import { countRetryableFailures } from "~/lib/intune/deletionRun";
 import { CategoryRunProgress } from "./CategoryRunProgress";
 import { DeletionLog } from "./DeletionLog";
 
 export function DeletionProgress() {
+  const titleId = useId();
   const deletionPhase = useNukeTuneStore((state) => state.deletionPhase);
   const isPaused = useNukeTuneStore((state) => state.isPaused);
   const pauseDeletion = useNukeTuneStore((state) => state.pauseDeletion);
@@ -50,17 +53,22 @@ export function DeletionProgress() {
     reset();
   };
 
-  if (deletionPhase !== "deleting" && deletionPhase !== "complete") {
+  const isOpen = deletionPhase === "deleting" || deletionPhase === "complete";
+  const dialogRef = useModalA11y<HTMLDivElement>(isOpen, handleClose);
+
+  if (!isOpen) {
     return null;
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="deletion-progress-title"
-        className="console-modal flex max-h-[90vh] w-full max-w-4xl flex-col"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="console-modal flex max-h-[90vh] w-full max-w-4xl flex-col outline-none"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--console-border)] p-6">
@@ -82,7 +90,7 @@ export function DeletionProgress() {
                 </span>
               )}
             </div>
-            <h2 id="deletion-progress-title" className="font-display text-2xl font-bold text-white">
+            <h2 id={titleId} className="font-display text-2xl font-bold text-white">
               {dryRun
                 ? wasCancelled ? "Dry Run Cancelled" : isComplete ? "Dry Run Complete" : "Simulating Deletion..."
                 : wasCancelled ? "Deletion Cancelled" : isComplete ? "Deletion Complete" : "Deleting Objects..."}

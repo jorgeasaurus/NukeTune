@@ -1,49 +1,36 @@
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import { useIsAuthenticated } from "@azure/msal-react";
-import { useState } from "react";
-import { SignInButton, CloudEnvironmentSelector } from "~/components/auth";
+import {
+  SignInButton,
+  SignInErrorAlert,
+  CloudEnvironmentSelector,
+} from "~/components/auth";
 import { GradientBackground } from "~/components/ui/GradientBackground";
 import { Navigation } from "~/components/ui/Navigation";
 import { PageTitle } from "~/components/ui/PageMeta";
-import { SignInErrorAlert } from "~/components/ui/SignInErrorAlert";
-import { getSignInErrorMessage } from "~/lib/auth/authErrors";
-import { signIn } from "~/lib/auth/authUtils";
+import { useSignInFlow } from "~/hooks/useSignInFlow";
 import { INTUNE_CATEGORIES } from "~/lib/intune/categories";
 
 type SignInOrigin = "hero" | "footer";
 
 export default function Home() {
   const isAuthenticated = useIsAuthenticated();
-  const router = useRouter();
-  const [showCloudSelector, setShowCloudSelector] = useState(false);
-  // Which CTA started sign-in, so a failure is shown next to that button.
-  const [signInOrigin, setSignInOrigin] = useState<SignInOrigin>("hero");
-  const [signInError, setSignInError] = useState<string | null>(null);
-
-  const handleSignInClick = (origin: SignInOrigin) => {
-    setSignInOrigin(origin);
-    setSignInError(null);
-    setShowCloudSelector(true);
-  };
-
-  const handleCloudContinue = async () => {
-    setShowCloudSelector(false);
-    try {
-      await signIn();
-      void router.push("/dashboard");
-    } catch (error) {
-      console.error("Sign in error:", error);
-      setSignInError(getSignInErrorMessage(error));
-    }
-  };
+  const {
+    showCloudSelector,
+    origin: signInOrigin,
+    signInError,
+    openSignIn,
+    cancelSignIn,
+    confirmSignIn,
+    dismissError,
+  } = useSignInFlow<SignInOrigin>();
 
   const renderSignInError = (origin: SignInOrigin) =>
     signInError && signInOrigin === origin ? (
       <SignInErrorAlert
         message={signInError}
-        onDismiss={() => setSignInError(null)}
+        onDismiss={dismissError}
         className="mx-auto mt-4 max-w-lg"
       />
     ) : null;
@@ -102,7 +89,7 @@ export default function Home() {
                       </Link>
                     ) : (
                       <SignInButton
-                        onClick={() => handleSignInClick("hero")}
+                        onClick={() => openSignIn("hero")}
                         className="rounded-xl px-7 py-3.5 text-base"
                       />
                     )}
@@ -134,8 +121,8 @@ export default function Home() {
 
             <CloudEnvironmentSelector
               open={showCloudSelector}
-              onContinue={() => void handleCloudContinue()}
-              onCancel={() => setShowCloudSelector(false)}
+              onContinue={() => void confirmSignIn()}
+              onCancel={cancelSignIn}
             />
 
             {/* Warning Banner */}
@@ -181,7 +168,7 @@ export default function Home() {
             >
               <div className="mx-auto max-w-6xl">
                 <div className="mb-12">
-                  <span className="text-xs font-medium tracking-wider text-[var(--danger-red)] uppercase">
+                  <span className="text-xs font-medium tracking-wider text-[var(--brand-amber)] uppercase">
                     {"//"} CAPABILITIES
                   </span>
                   <h2 className="font-display mt-2 text-3xl font-bold text-white sm:text-4xl">
@@ -189,12 +176,12 @@ export default function Home() {
                   </h2>
                 </div>
 
-                <div className="stagger-children grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {/* Feature 1 */}
                   <div className="card-feature group">
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--danger-red)]/10 transition-colors group-hover:bg-[var(--danger-red)]/20">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--brand-amber)]/10 transition-colors group-hover:bg-[var(--brand-amber)]/20">
                       <svg
-                        className="h-6 w-6 text-[var(--danger-red)]"
+                        className="h-6 w-6 text-[var(--brand-amber)]"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -219,9 +206,9 @@ export default function Home() {
 
                   {/* Feature 2 */}
                   <div className="card-feature group">
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--nuke-orange)]/10 transition-colors group-hover:bg-[var(--nuke-orange)]/20">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--brand-amber)]/10 transition-colors group-hover:bg-[var(--brand-amber)]/20">
                       <svg
-                        className="h-6 w-6 text-[var(--nuke-orange)]"
+                        className="h-6 w-6 text-[var(--brand-amber)]"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -365,7 +352,7 @@ export default function Home() {
             >
               <div className="mx-auto max-w-6xl">
                 <div className="mb-12">
-                  <span className="text-xs font-medium tracking-wider text-[var(--danger-red)] uppercase">
+                  <span className="text-xs font-medium tracking-wider text-[var(--brand-amber)] uppercase">
                     {"//"} PROCEDURE
                   </span>
                   <h2 className="font-display mt-2 text-3xl font-bold text-white sm:text-4xl">
@@ -456,7 +443,7 @@ export default function Home() {
                   <div className="console-panel group transition-all duration-300 hover:-translate-y-2 hover:border-[var(--critical-red)]/50 hover:shadow-[0_0_30px_-10px_var(--critical-red-glow)]">
                     <div className="console-panel-header">
                       <span className="console-panel-title">
-                        <span className="text-[var(--danger-red)]">03</span>
+                        <span className="text-[var(--brand-amber)]">03</span>
                         <span className="mx-2 text-[var(--console-border)]">
                           |
                         </span>
@@ -465,9 +452,9 @@ export default function Home() {
                       <span className="status-dot status-dot-danger" />
                     </div>
                     <div className="p-5">
-                      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-[var(--danger-red)]/10 transition-colors group-hover:bg-[var(--danger-red)]/20">
+                      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-[var(--brand-amber)]/10 transition-colors group-hover:bg-[var(--brand-amber)]/20">
                         <svg
-                          className="h-7 w-7 text-[var(--danger-red)] transition-transform group-hover:scale-110"
+                          className="h-7 w-7 text-[var(--brand-amber)] transition-transform group-hover:scale-110"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -498,7 +485,7 @@ export default function Home() {
             <section className="container mx-auto px-4 py-16">
               <div className="mx-auto max-w-6xl">
                 <div className="mb-12">
-                  <span className="text-xs font-medium tracking-wider text-[var(--danger-red)] uppercase">
+                  <span className="text-xs font-medium tracking-wider text-[var(--brand-amber)] uppercase">
                     {"//"} TARGET CATEGORIES
                   </span>
                   <h2 className="font-display mt-2 text-3xl font-bold text-white sm:text-4xl">
@@ -506,7 +493,7 @@ export default function Home() {
                   </h2>
                 </div>
 
-                <div className="stagger-children grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {[
                     {
                       name: "Devices",
@@ -543,10 +530,10 @@ export default function Home() {
                   ].map((item) => (
                     <div
                       key={item.name}
-                      className="group flex items-center gap-3 rounded-lg border border-[var(--console-border)] bg-[var(--console-panel)] p-4 transition-all hover:-translate-y-1 hover:border-[var(--danger-red)]/40 hover:shadow-[var(--danger-red)]/10 hover:shadow-lg"
+                      className="group flex items-center gap-3 rounded-lg border border-[var(--console-border)] bg-[var(--console-panel)] p-4 transition-all hover:-translate-y-1 hover:border-[var(--brand-amber)]/40 hover:shadow-[var(--brand-amber)]/10 hover:shadow-lg"
                     >
                       <svg
-                        className="h-5 w-5 shrink-0 text-[var(--danger-red)] transition-transform group-hover:scale-110"
+                        className="h-5 w-5 shrink-0 text-[var(--brand-amber)] transition-transform group-hover:scale-110"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -570,7 +557,7 @@ export default function Home() {
                   protection, enrollment and RBAC objects.{" "}
                   <Link
                     href="/setup"
-                    className="text-white underline underline-offset-4 hover:text-[var(--danger-red)]"
+                    className="text-white underline underline-offset-4 hover:text-[var(--brand-amber)]"
                   >
                     See the full list
                   </Link>
@@ -585,7 +572,7 @@ export default function Home() {
             >
               <div className="mx-auto max-w-4xl">
                 <div className="mb-12">
-                  <span className="text-xs font-medium tracking-wider text-[var(--danger-red)] uppercase">
+                  <span className="text-xs font-medium tracking-wider text-[var(--brand-amber)] uppercase">
                     {"//"} INTEL
                   </span>
                   <h2 className="font-display mt-2 text-3xl font-bold text-white sm:text-4xl">
@@ -634,7 +621,7 @@ export default function Home() {
                   ].map((item, index) => (
                     <details
                       key={index}
-                      className="group rounded-lg border border-[var(--console-border)] bg-[var(--console-panel)] transition-colors hover:border-[var(--danger-red)]/40"
+                      className="group rounded-lg border border-[var(--console-border)] bg-[var(--console-panel)] transition-colors hover:border-[var(--brand-amber)]/40"
                     >
                       <summary className="flex cursor-pointer items-center justify-between px-6 py-4 font-semibold text-white [&::-webkit-details-marker]:hidden">
                         <span>{item.q}</span>
@@ -692,7 +679,7 @@ export default function Home() {
                     </Link>
                   ) : (
                     <SignInButton
-                      onClick={() => handleSignInClick("footer")}
+                      onClick={() => openSignIn("footer")}
                       className="rounded-xl px-7 py-3.5 text-base"
                     />
                   )}

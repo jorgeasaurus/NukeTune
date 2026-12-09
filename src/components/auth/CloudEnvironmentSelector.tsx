@@ -1,5 +1,6 @@
 import { useId, useRef } from "react";
 import { useModalA11y } from "~/hooks/useModalA11y";
+import { SignInButton } from "./SignInButton";
 
 interface CloudEnvironmentSelectorProps {
   open: boolean;
@@ -95,26 +96,12 @@ export function CloudEnvironmentSelector({
           >
             Cancel
           </button>
-          <button
+          <SignInButton
             ref={continueRef}
-            type="button"
             onClick={onContinue}
-            className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-white/25 bg-[#0a0c10] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_10px_26px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors duration-150 hover:border-[var(--brand-amber)] hover:bg-[#141821]"
-          >
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4"
-              viewBox="0 0 21 21"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <rect x="1" y="1" width="9" height="9" fill="#f25022" />
-              <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
-              <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
-              <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
-            </svg>
-            Continue to Sign In
-          </button>
+            label="Continue to Sign In"
+            className="rounded-xl px-5 py-2.5 text-xs"
+          />
         </div>
       </div>
     </div>

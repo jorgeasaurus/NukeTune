@@ -15,7 +15,7 @@ export function SignInErrorAlert({
       className={`banner-danger flex items-start gap-3 text-left ${className ?? ""}`}
     >
       <svg
-        className="mt-0.5 h-5 w-5 shrink-0 text-[var(--danger-red)]"
+        className="mt-0.5 h-5 w-5 shrink-0 text-[var(--critical-red)]"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"

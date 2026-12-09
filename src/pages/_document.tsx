@@ -14,7 +14,7 @@ export default function Document({ __NEXT_DATA__ }: DocumentProps) {
         <link rel="icon" type="image/png" href="/logo.png" />
         <link rel="apple-touch-icon" href="/logo.png" />
         {/* Matches --void-black so mobile browser chrome blends with the page. */}
-        <meta name="theme-color" content="#0a0a0c" />
+        <meta name="theme-color" content="#080a0f" />
         <PageMetaTags route={__NEXT_DATA__.page} />
       </Head>
       <body>

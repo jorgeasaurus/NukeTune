@@ -1,12 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useIsAuthenticated } from "@azure/msal-react";
-import { useRouter } from "next/router";
-import { useState } from "react";
-import { SignInButton, CloudEnvironmentSelector } from "~/components/auth";
-import { getSignInErrorMessage } from "~/lib/auth/authErrors";
-import { signIn } from "~/lib/auth/authUtils";
-import { SignInErrorAlert } from "./SignInErrorAlert";
+import {
+  SignInButton,
+  SignInErrorAlert,
+  CloudEnvironmentSelector,
+} from "~/components/auth";
+import { useSignInFlow } from "~/hooks/useSignInFlow";
 
 const navLinks = [
   { href: "/#features", label: "Features" },
@@ -20,20 +20,14 @@ const navLinkClass =
 
 export function Navigation() {
   const isAuthenticated = useIsAuthenticated();
-  const router = useRouter();
-  const [showCloudSelector, setShowCloudSelector] = useState(false);
-  const [signInError, setSignInError] = useState<string | null>(null);
-
-  async function handleSignIn() {
-    setShowCloudSelector(false);
-    try {
-      await signIn();
-      void router.push("/dashboard");
-    } catch (error) {
-      console.error("Sign in error:", error);
-      setSignInError(getSignInErrorMessage(error));
-    }
-  }
+  const {
+    showCloudSelector,
+    signInError,
+    openSignIn,
+    cancelSignIn,
+    confirmSignIn,
+    dismissError,
+  } = useSignInFlow();
 
   return (
     <>
@@ -84,10 +78,7 @@ export function Navigation() {
               </Link>
             ) : (
               <SignInButton
-                onClick={() => {
-                  setSignInError(null);
-                  setShowCloudSelector(true);
-                }}
+                onClick={() => openSignIn()}
                 className="rounded-full px-4 py-2 text-xs sm:text-sm"
               />
             )}
@@ -111,7 +102,7 @@ export function Navigation() {
           <div className="nav-console mt-2 rounded-lg">
             <SignInErrorAlert
               message={signInError}
-              onDismiss={() => setSignInError(null)}
+              onDismiss={dismissError}
             />
           </div>
         )}
@@ -119,8 +110,8 @@ export function Navigation() {
 
       <CloudEnvironmentSelector
         open={showCloudSelector}
-        onContinue={() => void handleSignIn()}
-        onCancel={() => setShowCloudSelector(false)}
+        onContinue={() => void confirmSignIn()}
+        onCancel={cancelSignIn}
       />
     </>
   );

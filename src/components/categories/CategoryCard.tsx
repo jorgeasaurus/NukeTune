@@ -1,57 +1,15 @@
 import type { CategoryState } from "~/types/intune";
+import { DANGER_LEVEL_STYLES } from "~/components/ui/dangerLevel";
 
 interface CategoryCardProps {
   categoryState: CategoryState;
   onToggle: () => void;
 }
 
-const dangerStyles = {
-  low: {
-    card: "card-category card-category-low",
-    cardSelected: "card-category card-category-low selected",
-    badge: "badge badge-low",
-    checkbox: "checkbox-terminal",
-    bar: "bg-[#4ade80]",
-    glyph: "●",
-    rank: "P1",
-    label: "Low",
-  },
-  medium: {
-    card: "card-category card-category-medium",
-    cardSelected: "card-category card-category-medium selected",
-    badge: "badge badge-medium",
-    checkbox: "checkbox-terminal checkbox-warning",
-    bar: "bg-[#facc15]",
-    glyph: "■",
-    rank: "P2",
-    label: "Medium",
-  },
-  high: {
-    card: "card-category card-category-high",
-    cardSelected: "card-category card-category-high selected",
-    badge: "badge badge-high",
-    checkbox: "checkbox-terminal checkbox-orange",
-    bar: "bg-[#fb923c]",
-    glyph: "▲",
-    rank: "P3",
-    label: "High",
-  },
-  critical: {
-    card: "card-category card-category-critical",
-    cardSelected: "card-category card-category-critical selected",
-    badge: "badge badge-critical",
-    checkbox: "checkbox-terminal checkbox-danger",
-    bar: "bg-[#f87171]",
-    glyph: "◆",
-    rank: "P4",
-    label: "Critical",
-  },
-};
-
 export function CategoryCard({ categoryState, onToggle }: CategoryCardProps) {
   const { category, selected, objects, loading, loaded, error } = categoryState;
   const protectedCount = objects.filter((obj) => obj._protectedReason).length;
-  const styles = dangerStyles[category.dangerLevel];
+  const styles = DANGER_LEVEL_STYLES[category.dangerLevel];
   const isDisabled = category.requiresAppPermissions;
 
   const headingId = `category-${category.id}-name`;

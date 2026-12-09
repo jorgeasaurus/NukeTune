@@ -18,7 +18,7 @@ export default function Setup() {
 
           <main className="mx-auto max-w-4xl px-4 pt-44 pb-12 md:pt-32">
             <div className="mb-8">
-              <span className="text-xs font-medium tracking-wider text-[var(--danger-red)] uppercase">
+              <span className="text-xs font-medium tracking-wider text-[var(--brand-amber)] uppercase">
                 {"//"} DOCUMENTATION
               </span>
               <h1 className="font-display mt-2 text-4xl font-bold tracking-tight text-white">
@@ -84,7 +84,7 @@ export default function Setup() {
                       key={item}
                       className="flex items-center gap-2 rounded-lg border border-[var(--console-border)] bg-[var(--console-panel)] p-3 text-sm text-white"
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--danger-red)]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-amber)]" />
                       {item}
                     </div>
                   ))}
@@ -94,7 +94,7 @@ export default function Setup() {
               {/* Step 3 */}
               <section>
                 <div className="mb-4 flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--danger-red)]/10 font-mono text-sm font-bold text-[var(--danger-red)]">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-amber)]/10 font-mono text-sm font-bold text-[var(--brand-amber)]">
                     03
                   </span>
                   <h2 className="font-display text-xl font-semibold text-white">
@@ -114,11 +114,11 @@ export default function Setup() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-[var(--terminal-green)]">$</span>
-                    Type{" "}
-                    <code className="rounded bg-[var(--danger-red)]/20 px-2 py-0.5 font-mono text-[var(--danger-red)]">
+                    Type your target tenant&apos;s primary domain (or{" "}
+                    <code className="rounded bg-[var(--brand-amber)]/20 px-2 py-0.5 font-mono text-[var(--brand-amber)]">
                       DELETE
                     </code>{" "}
-                    to confirm
+                    if unavailable) to confirm
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-[var(--terminal-green)]">$</span>

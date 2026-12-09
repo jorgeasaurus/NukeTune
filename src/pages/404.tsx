@@ -16,13 +16,13 @@ export default function NotFound() {
 
           <main className="container mx-auto px-4 pt-44 pb-16 md:pt-32">
             <div className="mx-auto max-w-xl space-y-6 text-center">
-              <span className="text-xs font-medium tracking-wider text-[var(--danger-red)] uppercase">
+              <span className="text-xs font-medium tracking-wider text-[var(--brand-amber)] uppercase">
                 {"//"} ERROR 404
               </span>
               <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
                 Target Not Found
               </h1>
-              <p className="terminal-prompt mx-auto text-[var(--text-dim)]">
+              <p className="mx-auto text-[var(--text-dim)]">
                 This page does not exist, or it has already been nuked.
               </p>
               <div className="pt-2">

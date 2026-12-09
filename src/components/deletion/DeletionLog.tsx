@@ -109,7 +109,6 @@ export function DeletionLog({ className = "" }: { className?: string }) {
               <>
                 <span className="text-[var(--terminal-green)]">$</span>
                 <span className="ml-2">Waiting for operations...</span>
-                <span className="cursor-blink" />
               </>
             )}
           </div>

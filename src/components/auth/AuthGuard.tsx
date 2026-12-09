@@ -12,9 +12,9 @@ function StatusScreen({ message }: { message: string }) {
     <div className="flex min-h-screen items-center justify-center bg-[var(--void-black)]">
       <div className="console-panel rounded-xl p-8 text-center" role="status">
         <div className="relative mx-auto mb-4 h-10 w-10">
-          <div className="absolute inset-0 animate-spin rounded-full border-2 border-[var(--console-border)] border-t-[var(--danger-red)]" />
+          <div className="absolute inset-0 animate-spin rounded-full border-2 border-[var(--console-border)] border-t-[var(--brand-amber)]" />
           <div
-            className="absolute inset-2 animate-spin rounded-full border-2 border-[var(--console-border)] border-t-[var(--nuke-orange)]"
+            className="absolute inset-2 animate-spin rounded-full border-2 border-[var(--console-border)] border-t-[var(--brand-amber-hover)]"
             style={{ animationDirection: "reverse", animationDuration: "1.5s" }}
           />
         </div>

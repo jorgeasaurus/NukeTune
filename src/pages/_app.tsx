@@ -103,7 +103,7 @@ const MyApp: AppType = ({ Component, pageProps }) => {
       <div className={fontVars}>
         <div className="flex min-h-screen items-center justify-center bg-[var(--void-black)] px-4">
           <div className="console-panel rounded-2xl px-8 py-7 text-center">
-            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-[var(--nuke-orange)]" />
+            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-[var(--brand-amber)]" />
             <p className="text-sm font-medium text-white">
               Initializing NukeTune
             </p>

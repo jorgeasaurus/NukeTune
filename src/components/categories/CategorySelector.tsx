@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useNukeTuneStore } from "~/store";
 import { useIntune } from "~/hooks/useIntune";
+import { DANGER_LEVEL_STYLES } from "~/components/ui/dangerLevel";
 import type { CategoryState, DangerLevel } from "~/types/intune";
 import { CategoryCard } from "./CategoryCard";
 import {
@@ -9,36 +10,6 @@ import {
   isSelectableCategory,
   matchesCategoryQuery,
 } from "./categoryFilter";
-
-const severityStyles: Record<
-  DangerLevel,
-  { label: string; text: string; dot: string; rule: string }
-> = {
-  critical: {
-    label: "Critical",
-    text: "text-[var(--critical-red)]",
-    dot: "bg-[var(--critical-red)] shadow-[0_0_8px_var(--critical-red-glow)]",
-    rule: "bg-[var(--critical-red)]/20",
-  },
-  high: {
-    label: "High",
-    text: "text-[var(--high-orange)]",
-    dot: "bg-[var(--high-orange)] shadow-[0_0_8px_var(--high-orange-glow)]",
-    rule: "bg-[var(--high-orange)]/20",
-  },
-  medium: {
-    label: "Medium",
-    text: "text-[var(--medium-amber)]",
-    dot: "bg-[var(--medium-amber)] shadow-[0_0_8px_var(--medium-amber-glow)]",
-    rule: "bg-[var(--medium-amber)]/20",
-  },
-  low: {
-    label: "Low",
-    text: "text-[var(--low-green)]",
-    dot: "bg-[var(--low-green)] shadow-[0_0_8px_var(--low-green-glow)]",
-    rule: "bg-[var(--low-green)]/20",
-  },
-};
 
 const sectionActionClass =
   "rounded px-2 py-1 text-xs font-medium uppercase tracking-wider text-[var(--text-dim)] transition-colors hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
@@ -94,7 +65,7 @@ export function CategorySelector() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="text-xs font-medium uppercase tracking-wider text-[var(--danger-red)]">
+          <span className="text-xs font-medium uppercase tracking-wider text-[var(--brand-amber)]">
             {"//"} TARGET SELECTION
           </span>
           <h2 className="font-display mt-1 text-xl font-bold text-white">
@@ -158,7 +129,7 @@ export function CategorySelector() {
       )}
 
       {sections.map(({ level, items }) => {
-        const styles = severityStyles[level];
+        const styles = DANGER_LEVEL_STYLES[level];
         const isOpen = searching || !collapsed[level];
         const panelId = `${idPrefix}-${level}`;
         const selectedHere = items.filter((c) => c.selected).length;

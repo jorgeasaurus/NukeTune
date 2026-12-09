@@ -281,7 +281,7 @@ export function PreviewModal() {
                 className="mb-2 block text-xs font-medium uppercase tracking-wider text-[var(--text-dim)]"
               >
                 Type{" "}
-                <span className="font-mono normal-case text-[var(--danger-red)]">
+                <span className="font-mono normal-case text-[var(--brand-amber)]">
                   {tenantPending ? "…" : confirmPhrase}
                 </span>{" "}
                 to confirm

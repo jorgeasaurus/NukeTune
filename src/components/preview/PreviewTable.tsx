@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import type { CategoryState, IntuneObject } from "~/types/intune";
+import { DANGER_LEVEL_STYLES } from "~/components/ui/dangerLevel";
 import { useNukeTuneStore } from "~/store";
 import {
   filterVisibleObjects,
@@ -26,16 +27,9 @@ interface PreviewTableProps {
   categories: CategoryState[];
 }
 
-const dangerColors = {
-  low: "text-[var(--low-green)]",
-  medium: "text-[var(--medium-amber)]",
-  high: "text-[var(--high-orange)]",
-  critical: "text-[var(--critical-red)]",
-} as const;
-
-// Selected rows get a danger accent bar; deselected rows drop it and dim the
+// Selected rows get an accent bar; deselected rows drop it and dim the
 // name to --text-dim, which stays readable (unlike the old opacity-40).
-const SELECTED_ROW = "bg-[var(--danger-red)]/[0.04] shadow-[inset_3px_0_0_var(--danger-red)]";
+const SELECTED_ROW = "bg-[var(--brand-amber)]/[0.04] shadow-[inset_3px_0_0_var(--brand-amber)]";
 
 type PreviewObject = IntuneObject & {
   categoryId: string;
@@ -258,7 +252,7 @@ export function PreviewTable({ categories }: PreviewTableProps) {
         <div className="text-xs text-[var(--text-dim)]" aria-live="polite">
           <span className="font-mono text-white">{filteredObjects.length.toLocaleString()}</span> of{" "}
           <span className="font-mono text-white">{allObjects.length.toLocaleString()}</span> match
-          <span className="ml-2 text-[var(--danger-red)]">
+          <span className="ml-2 text-[var(--brand-amber)]">
             {selectedCount.toLocaleString()} selected for deletion
           </span>
           {protectedCount > 0 && (
@@ -310,7 +304,7 @@ export function PreviewTable({ categories }: PreviewTableProps) {
                       {row.displayName}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className={row.isSelected ? dangerColors[obj.dangerLevel] : "text-[var(--text-dim)]"}>
+                      <span className={row.isSelected ? DANGER_LEVEL_STYLES[obj.dangerLevel].text : "text-[var(--text-dim)]"}>
                         {obj.categoryName}
                       </span>
                       {row.type && (
@@ -386,7 +380,7 @@ export function PreviewTable({ categories }: PreviewTableProps) {
                       </td>
                       <td
                         className={`truncate px-3 py-3 ${
-                          row.isSelected ? dangerColors[obj.dangerLevel] : "text-[var(--text-dim)]"
+                          row.isSelected ? DANGER_LEVEL_STYLES[obj.dangerLevel].text : "text-[var(--text-dim)]"
                         }`}
                         title={obj.categoryName}
                       >

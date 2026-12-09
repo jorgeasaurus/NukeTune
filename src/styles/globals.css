@@ -42,20 +42,11 @@
   --warning-amber-dim: #d97706;
   --warning-amber-glow: rgba(245, 158, 11, 0.3);
 
-  --nuke-orange: #f59e0b;
-  --nuke-orange-dim: #d97706;
-  --nuke-orange-glow: rgba(245, 158, 11, 0.35);
-
   --brand-amber: #f59e0b;
   --brand-amber-hover: #fbbf24;
   --brand-amber-text: #fcd34d;
   --brand-amber-bg: rgba(245, 158, 11, 0.14);
   --border-amber: rgba(245, 158, 11, 0.35);
-
-  /* Primary Brand / Accent alias (kept for backward compatibility) */
-  --danger-red: #f59e0b;
-  --danger-red-dim: #d97706;
-  --danger-red-glow: rgba(245, 158, 11, 0.35);
 
   /* Neutrals & Frosted Glass Surfaces */
   --void-black: #080a0f;
@@ -68,8 +59,6 @@
   /* Typography — All >= 4.5:1 WCAG AA on dark glass */
   --text-dim: #b6c2d3;
   --text-muted: #8f9bb0;
-
-  --nuke-yellow: #fde047;
 }
 
 /* =========================================
@@ -176,20 +165,6 @@
 }
 
 /* =========================================
-   Typography Utilities
-   ========================================= */
-@layer utilities {
-  .font-terminal {
-    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-
-  .tabular-data {
-    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-/* =========================================
    Frosted Glass Panel & Modal Components
    ========================================= */
 @layer components {
@@ -231,10 +206,6 @@
   .console-panel-title {
     @apply flex items-center gap-2 font-mono text-xs font-medium tracking-wider uppercase;
     color: var(--text-dim);
-  }
-
-  .console-panel-status {
-    @apply flex items-center gap-2;
   }
 
   .status-dot {
@@ -582,51 +553,6 @@
   @apply h-4 w-4 animate-spin rounded-full;
   border: 2px solid rgba(255, 255, 255, 0.16);
   border-top-color: var(--brand-amber);
-}
-
-.spinner-danger {
-  border-top-color: #f87171;
-}
-
-/* =========================================
-   Utility Classes
-   ========================================= */
-@layer utilities {
-  .text-terminal {
-    color: var(--terminal-green);
-  }
-
-  .text-warning-amber {
-    color: var(--warning-amber);
-  }
-
-  .text-danger-red {
-    color: var(--danger-red);
-  }
-
-  .text-dim {
-    color: var(--text-dim);
-  }
-
-  .text-muted {
-    color: var(--text-muted);
-  }
-
-  .border-console {
-    border-color: var(--console-border);
-  }
-
-  .bg-console-dark {
-    background: var(--console-dark);
-  }
-
-  .bg-console-panel {
-    background: var(--console-panel);
-  }
-
-  .bg-void {
-    background: var(--void-black);
-  }
 }
 
 /* =========================================

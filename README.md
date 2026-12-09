@@ -28,28 +28,26 @@ Bulk deletion tool for Microsoft Intune environments. Reset your tenant by remov
 
 ## Features
 
-- Delete objects across 28 Intune categories
+- Delete objects across 39 Intune categories
 - Microsoft Global Commercial Intune support
-- Preview before deletion
-- Progress tracking and deletion logs
+- Preview before deletion, quick filters, and dry-run simulation
+- Pre-deletion inventory export (JSON/CSV), progress tracking, and deletion logs
 - No app registration required (multitenant)
 
 ## Supported Categories
 
 | Critical | High | Medium/Low |
 |----------|------|------------|
-| Managed Devices | App Configurations | Filters |
-| Autopilot Devices | App Protection (iOS, Android, Windows) | Scope Tags |
-| Autopilot Deployment Profiles | Device Configuration | Device Categories |
-| Applications | Settings Catalog | Terms and Conditions |
-| Conditional Access | Compliance Policies (Classic, Settings Catalog) | Notification Message Templates |
-| Entra ID Groups | PowerShell Scripts | |
-| | Shell Scripts (macOS) | |
-| | Remediation Scripts | |
-| | Custom Attribute Scripts (macOS) | |
-| | Enrollment Configurations | |
+| Managed Devices | App Configurations (MDM & MAM) | Reusable Settings |
+| Autopilot Devices | App Protection (iOS, Android, Windows MAM) | Filters |
+| Autopilot Deployment Profiles | Windows Information Protection (legacy, non-MDM & MDM) | Scope Tags |
+| Applications | Device Configuration & Settings Catalog | Terms and Conditions |
+| Conditional Access | Compliance Policies (Classic, Settings Catalog) & Compliance Scripts | Device Categories |
+| Entra ID Groups | Windows Update Profiles & Policies (Feature, Quality/Expedite, Hotpatch, Driver) | Notification Message Templates |
+| | PowerShell, Shell (macOS), Remediation & Custom Attribute Scripts | Company Portal Branding |
+| | Enrollment Configurations & Policy Sets | |
 | | Administrative Templates (ADMX) | |
-| | Security Baseline Instances | |
+| | Security Baselines & Legacy Endpoint Security | |
 | | Custom RBAC Roles & Role Assignments | |
 
 ## Usage
@@ -58,8 +56,8 @@ Bulk deletion tool for Microsoft Intune environments. Reset your tenant by remov
 2. Click **Sign in with Microsoft**
 3. Authenticate to your Global Commercial tenant and grant consent (if prompted)
 4. Select categories to delete
-5. Click **Preview Deletion** to review objects
-6. Type `DELETE` to confirm
+5. Click **Preview Deletion** to review objects (or run a dry run / export inventory first)
+6. Type your target tenant's primary domain (or `DELETE` if unavailable) to confirm
 
 ## Requirements
 
