@@ -11,7 +11,7 @@ import { useBeforeUnloadGuard } from "~/hooks/useBeforeUnloadGuard";
 export default function Dashboard() {
   const deletionPhase = useNukeTuneStore((state) => state.deletionPhase);
 
-  useBeforeUnloadGuard(deletionPhase === "deleting" || deletionPhase === "confirming");
+  useBeforeUnloadGuard(deletionPhase === "deleting");
 
   return (
     <AuthGuard>
@@ -30,9 +30,9 @@ export default function Dashboard() {
           <Header />
           <DashboardMain />
           <PreviewModal />
-          {(deletionPhase === "deleting" ||
-            deletionPhase === "confirming" ||
-            deletionPhase === "complete") && <DeletionProgress />}
+          {(deletionPhase === "deleting" || deletionPhase === "complete") && (
+            <DeletionProgress />
+          )}
         </div>
       </div>
     </AuthGuard>

@@ -1,12 +1,14 @@
 import { useCallback } from "react";
-import { useMsal } from "@azure/msal-react";
 import { useNukeTuneStore } from "~/store";
 import {
   fetchCategoryObjects,
   deleteCategoryObjects,
 } from "~/lib/intune/service";
 import type { IntuneCategory } from "~/types/intune";
-import { buildDeletionPlan, type DeletionPlanMode } from "~/lib/intune/deletionRun";
+import {
+  buildDeletionPlan,
+  type DeletionPlanMode,
+} from "~/lib/intune/deletionRun";
 import { exportLogToCsv } from "~/utils/csv";
 import { downloadCsv, downloadJson } from "~/utils/download";
 import {
@@ -18,15 +20,12 @@ import {
 } from "~/utils/inventory";
 
 export function useIntune() {
-  const { accounts } = useMsal();
-
   // Get stable action references from the store
-  const setCategoryLoading = useNukeTuneStore((s) => s.setCategoryLoading);
-  const setCategoryError = useNukeTuneStore((s) => s.setCategoryError);
-  const setCategoryObjects = useNukeTuneStore((s) => s.setCategoryObjects);
-  const setDeletionPhase = useNukeTuneStore((s) => s.setDeletionPhase);
-  const clearLog = useNukeTuneStore((s) => s.clearLog);
+  const beginCategoryLoad = useNukeTuneStore((s) => s.beginCategoryLoad);
+  const completeCategoryLoad = useNukeTuneStore((s) => s.completeCategoryLoad);
+  const failCategoryLoad = useNukeTuneStore((s) => s.failCategoryLoad);
   const beginDeletionRun = useNukeTuneStore((s) => s.beginDeletionRun);
+  const completeDeletionRun = useNukeTuneStore((s) => s.completeDeletionRun);
   const recordDeletionResult = useNukeTuneStore((s) => s.recordDeletionResult);
 
   const loadCategoryObjects = useCallback(
@@ -41,22 +40,20 @@ export function useIntune() {
       // The previous error is kept until the request settles: clearing it up
       // front would drop a category being retried out of the preview's
       // failure list (and its unknown-count warning) while it is in flight.
-      setCategoryLoading(category.id, true);
+      beginCategoryLoad(category.id);
 
       try {
         const objects = await fetchCategoryObjects(category);
         if (sessionActive()) {
-          setCategoryObjects(category.id, objects);
-          setCategoryError(category.id, null);
+          completeCategoryLoad(category.id, objects);
         }
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Failed to fetch objects";
-        if (sessionActive()) setCategoryError(category.id, message);
-      } finally {
-        if (sessionActive()) setCategoryLoading(category.id, false);
+        const message =
+          error instanceof Error ? error.message : "Failed to fetch objects";
+        if (sessionActive()) failCategoryLoad(category.id, message);
       }
     },
-    [setCategoryLoading, setCategoryError, setCategoryObjects]
+    [beginCategoryLoad, completeCategoryLoad, failCategoryLoad],
   );
 
   const loadSelectedCategories = useCallback(async () => {
@@ -78,16 +75,20 @@ export function useIntune() {
 
       // Single source of truth: the store derives all counts from
       // recordDeletionResult; nothing here does read-modify-write.
-      beginDeletionRun(plan, { dryRun });
+      beginDeletionRun(plan, { dryRun, clearLog: mode === "selected" });
 
       for (const { categoryId, objectIds } of plan) {
         if (!sessionActive() || getState().shouldCancel) break;
 
-        const catState = getState().categories.find((c) => c.category.id === categoryId);
+        const catState = getState().categories.find(
+          (c) => c.category.id === categoryId,
+        );
         if (!catState) continue;
 
         const ids = new Set(objectIds);
-        const objectsToDelete = catState.objects.filter((obj) => ids.has(obj.id));
+        const objectsToDelete = catState.objects.filter((obj) =>
+          ids.has(obj.id),
+        );
         await deleteCategoryObjects(catState.category, objectsToDelete, {
           onItemComplete: (entry) => {
             if (sessionActive()) recordDeletionResult(entry);
@@ -98,9 +99,9 @@ export function useIntune() {
         });
       }
 
-      if (sessionActive()) setDeletionPhase("complete");
+      if (sessionActive()) completeDeletionRun();
     },
-    [beginDeletionRun, recordDeletionResult, setDeletionPhase]
+    [beginDeletionRun, completeDeletionRun, recordDeletionResult],
   );
 
   /**
@@ -109,10 +110,9 @@ export function useIntune() {
    */
   const startDeletion = useCallback(
     async (options: { dryRun?: boolean } = {}) => {
-      clearLog();
       await runDeletion("selected", options.dryRun ?? false);
     },
-    [clearLog, runDeletion]
+    [runDeletion],
   );
 
   /** Re-runs deletion for only the objects that failed in the last run. */
@@ -137,28 +137,26 @@ export function useIntune() {
    * Downloads the loaded objects of the selected categories. This is an
    * inventory of list properties, not a restorable backup.
    */
-  const exportInventory = useCallback((format: "json" | "csv", tenant: InventoryTenant) => {
-    const categories = useNukeTuneStore.getState().categories.filter((cat) => cat.selected);
-    const now = new Date();
-    const filename = buildExportFilename("inventory", tenant, now, format);
-    if (format === "json") {
-      downloadJson(inventoryToJson(buildInventory({ categories, tenant, exportedAt: now })), filename);
-    } else {
-      downloadCsv(inventoryToCsv(categories), filename);
-    }
-  }, []);
-
-  const getUserInfo = useCallback(() => {
-    const account = accounts[0];
-    if (account) {
-      return {
-        name: account.name ?? account.username,
-        tenantId: account.tenantId,
-        username: account.username,
-      };
-    }
-    return null;
-  }, [accounts]);
+  const exportInventory = useCallback(
+    (format: "json" | "csv", tenant: InventoryTenant) => {
+      const categories = useNukeTuneStore
+        .getState()
+        .categories.filter((cat) => cat.selected);
+      const now = new Date();
+      const filename = buildExportFilename("inventory", tenant, now, format);
+      if (format === "json") {
+        downloadJson(
+          inventoryToJson(
+            buildInventory({ categories, tenant, exportedAt: now }),
+          ),
+          filename,
+        );
+      } else {
+        downloadCsv(inventoryToCsv(categories), filename);
+      }
+    },
+    [],
+  );
 
   return {
     loadCategoryObjects,
@@ -167,6 +165,5 @@ export function useIntune() {
     retryFailed,
     exportLog,
     exportInventory,
-    getUserInfo,
   };
 }

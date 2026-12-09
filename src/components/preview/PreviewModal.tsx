@@ -7,10 +7,8 @@ import { isConfirmationMatch } from "~/lib/graph/tenantIdentity";
 import { PreviewTable } from "./PreviewTable";
 
 export function PreviewModal() {
-  const previewOpen = useNukeTuneStore((state) => state.previewOpen);
   const deletionPhase = useNukeTuneStore((state) => state.deletionPhase);
   const closePreview = useNukeTuneStore((state) => state.closePreview);
-  const setDeletionPhase = useNukeTuneStore((state) => state.setDeletionPhase);
   const toggleCategory = useNukeTuneStore((state) => state.toggleCategory);
   const selectedCategories = useSelectedCategories();
   const totalCount = useTotalObjectCount();
@@ -28,13 +26,12 @@ export function PreviewModal() {
   const confirmHintId = useId();
   const dryRunId = useId();
 
-  // Once deletion starts, DeletionProgress takes over; don't keep this modal
-  // (and its confirm input) mounted underneath it.
-  const deletionStarted =
-    deletionPhase === "confirming" ||
-    deletionPhase === "deleting" ||
-    deletionPhase === "complete";
-  const isOpen = previewOpen && !deletionStarted;
+  // `deletionPhase` is the single workflow state machine:
+  // - `"preview"` renders this modal;
+  // - `"deleting"` / `"complete"` keep the session alive while DeletionProgress
+  //   is mounted, so returning from a dry run preserves loaded selections.
+  const workflowActive = deletionPhase !== "idle";
+  const isOpen = deletionPhase === "preview";
 
   const dialogRef = useModalA11y<HTMLDivElement>(isOpen, closePreview);
 
@@ -50,7 +47,7 @@ export function PreviewModal() {
   const hasFailures = failedCategories.length > 0;
 
   useEffect(() => {
-    if (previewOpen && !hasLoaded) {
+    if (workflowActive && !hasLoaded) {
       setIsLoading(true);
       loadSelectedCategories()
         .then(() => {
@@ -63,15 +60,15 @@ export function PreviewModal() {
           setIsLoading(false);
         });
     }
-  }, [previewOpen, hasLoaded, loadSelectedCategories]);
+  }, [workflowActive, hasLoaded, loadSelectedCategories]);
 
   useEffect(() => {
-    if (!previewOpen) {
+    if (!workflowActive) {
       setConfirmText("");
       setHasLoaded(false);
       setDryRun(false);
     }
-  }, [previewOpen]);
+  }, [workflowActive]);
 
   if (!isOpen) return null;
 
@@ -89,7 +86,6 @@ export function PreviewModal() {
 
   const handleStartDeletion = () => {
     if (!canDelete) return;
-    setDeletionPhase("confirming");
     void startDeletion({ dryRun });
   };
 

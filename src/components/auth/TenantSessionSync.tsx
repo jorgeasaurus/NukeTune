@@ -41,7 +41,6 @@ export function TenantSessionSync() {
 
     const generation = ++lookupGeneration.current;
     const accountTenantId = account.tenantId || null;
-    store.setUser(account.name ?? account.username, accountTenantId, null);
     store.setTenantInfo({
       tenantId: accountTenantId,
       tenantName: null,

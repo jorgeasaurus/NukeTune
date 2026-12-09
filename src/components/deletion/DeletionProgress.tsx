@@ -12,7 +12,6 @@ export function DeletionProgress() {
   const pauseDeletion = useNukeTuneStore((state) => state.pauseDeletion);
   const resumeDeletion = useNukeTuneStore((state) => state.resumeDeletion);
   const cancelDeletion = useNukeTuneStore((state) => state.cancelDeletion);
-  const closePreview = useNukeTuneStore((state) => state.closePreview);
   const reset = useNukeTuneStore((state) => state.reset);
   const shouldCancel = useNukeTuneStore((state) => state.shouldCancel);
   const dryRun = useNukeTuneStore((state) => state.dryRun);
@@ -30,7 +29,7 @@ export function DeletionProgress() {
   const stats = useDeletionStats();
   const { exportLog, retryFailed } = useIntune();
 
-  const isDeleting = deletionPhase === "deleting" || deletionPhase === "confirming";
+  const isDeleting = deletionPhase === "deleting";
   const isComplete = deletionPhase === "complete";
   const wasCancelled = isComplete && shouldCancel;
 
@@ -49,10 +48,9 @@ export function DeletionProgress() {
       return;
     }
     reset();
-    closePreview();
   };
 
-  if (deletionPhase !== "deleting" && deletionPhase !== "confirming" && deletionPhase !== "complete") {
+  if (deletionPhase !== "deleting" && deletionPhase !== "complete") {
     return null;
   }
 

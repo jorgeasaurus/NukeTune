@@ -6,157 +6,128 @@ import type {
   DeletionLogEntry,
   IntuneObject,
 } from "~/types/intune";
-import { INTUNE_CATEGORIES } from "~/lib/intune/categories";
 import {
-  setObjectSelection as updateObjectSelection,
   toggleObjectSelection as toggleSelection,
-  selectAllSelectable,
-  selectOnly,
   isSelectedForDeletion,
+  type ObjectSelectionTarget,
 } from "~/utils/objectSelection";
-import type { ObjectSelectionTarget } from "~/utils/objectSelection";
 import {
   applyDeletionEntry,
-  beginRun,
   computeDeletionStats,
   type DeletionPlanEntry,
 } from "~/lib/intune/deletionRun";
+import {
+  applySelectOnlyObjects,
+  applyTargetsSelection,
+  beginDeletionRunState,
+  completeCategoryLoadState,
+  createInitialWorkflowState,
+  failCategoryLoadState,
+  finishDryRunState,
+  openPreviewState,
+  resetTenantSessionState,
+  selectAllSelectableCategories,
+  setCategoriesSelection,
+  toggleCategorySelection,
+  type DeletionPhase,
+  type TenantStatus,
+} from "./stateTransitions";
 
-export type DeletionPhase = "idle" | "preview" | "confirming" | "deleting" | "complete";
-export type TenantStatus = "idle" | "loading" | "loaded" | "failed";
+export type { DeletionPhase, TenantStatus };
 
 interface NukeTuneState {
-  // Auth state
-  userDisplayName: string | null;
+  // Tenant organization metadata (active user identity lives in MSAL)
   tenantId: string | null;
   tenantName: string | null;
   tenantDomain: string | null;
   tenantStatus: TenantStatus;
 
-  // Categories state
+  // Categories & deletion workflow state
   categories: CategoryState[];
-
-  // Preview state
-  previewOpen: boolean;
-
-  // Deletion state
   deletionPhase: DeletionPhase;
   isPaused: boolean;
   deletionLog: DeletionLogEntry[];
   shouldCancel: boolean;
   /** The current/last run is a simulation: no Graph writes. */
   dryRun: boolean;
-  // Bumped whenever tenant-scoped state is reset. A running deletion captures
-  // it at start and stops as soon as it changes.
+  // Bumped whenever tenant-scoped state is reset. In-flight fetches and
+  // running deletions capture it at start and stop as soon as it changes.
   sessionEpoch: number;
 
   // Actions
-  setUser: (name: string | null, tenantId: string | null, tenantName: string | null) => void;
   setTenantInfo: (info: {
     tenantId: string | null;
     tenantName: string | null;
     tenantDomain: string | null;
     tenantStatus: TenantStatus;
   }) => void;
-  initializeCategories: () => void;
   toggleCategory: (categoryId: string) => void;
+  setCategoriesSelected: (categoryIds: string[], selected: boolean) => void;
   selectAllCategories: () => void;
   deselectAllCategories: () => void;
-  setCategoryObjects: (categoryId: string, objects: IntuneObject[]) => void;
+  beginCategoryLoad: (categoryId: string) => void;
+  completeCategoryLoad: (categoryId: string, objects: IntuneObject[]) => void;
+  failCategoryLoad: (categoryId: string, error: string) => void;
   toggleObjectSelection: (categoryId: string, objectId: string) => void;
-  setObjectSelection: (targets: ObjectSelectionTarget[], selected: boolean) => void;
+  setObjectSelection: (
+    targets: ObjectSelectionTarget[],
+    selected: boolean,
+  ) => void;
   /**
    * Select exactly `targets` within the given categories and deselect every
    * other object in them.
    */
-  selectOnlyObjects: (categoryIds: string[], targets: ObjectSelectionTarget[]) => void;
-  setCategoryLoading: (categoryId: string, loading: boolean) => void;
-  setCategoryError: (categoryId: string, error: string | null) => void;
-  beginDeletionRun: (plan: DeletionPlanEntry[], options?: { dryRun?: boolean }) => void;
+  selectOnlyObjects: (
+    categoryIds: string[],
+    targets: ObjectSelectionTarget[],
+  ) => void;
+  beginDeletionRun: (
+    plan: DeletionPlanEntry[],
+    options?: { dryRun?: boolean; clearLog?: boolean },
+  ) => void;
+  completeDeletionRun: () => void;
   /** Leave a finished dry run and return to the unchanged preview. */
   finishDryRun: () => void;
   recordDeletionResult: (entry: DeletionLogEntry) => void;
   openPreview: () => void;
   closePreview: () => void;
-  setDeletionPhase: (phase: DeletionPhase) => void;
   pauseDeletion: () => void;
   resumeDeletion: () => void;
   cancelDeletion: () => void;
-  addLogEntry: (entry: DeletionLogEntry) => void;
-  clearLog: () => void;
   reset: () => void;
 }
-
-const initialCategories: CategoryState[] = INTUNE_CATEGORIES.map((category) => ({
-  category,
-  selected: false,
-  objects: [],
-  loading: false,
-  loaded: false,
-  error: null,
-  runTotal: 0,
-  deletedCount: 0,
-  failedCount: 0,
-  skippedCount: 0,
-  failedObjectIds: [],
-}));
 
 export const useNukeTuneStore = create<NukeTuneState>()(
   devtools(
     (set) => ({
       // Initial state
-      userDisplayName: null,
       tenantId: null,
       tenantName: null,
       tenantDomain: null,
       tenantStatus: "idle",
-      categories: initialCategories,
-      previewOpen: false,
-      deletionPhase: "idle",
-      isPaused: false,
-      deletionLog: [],
-      shouldCancel: false,
-      dryRun: false,
+      ...createInitialWorkflowState(),
       sessionEpoch: 0,
 
       // Actions
-      setUser: (name, tenantId, tenantName) =>
-        set({ userDisplayName: name, tenantId, tenantName }),
-
       setTenantInfo: (info) => set(info),
-
-      initializeCategories: () =>
-        set({
-          categories: INTUNE_CATEGORIES.map((category) => ({
-            category,
-            selected: false,
-            objects: [],
-            loading: false,
-            loaded: false,
-            error: null,
-            runTotal: 0,
-            deletedCount: 0,
-            failedCount: 0,
-            skippedCount: 0,
-            failedObjectIds: [],
-          })),
-        }),
 
       toggleCategory: (categoryId) =>
         set((state) => ({
-          categories: state.categories.map((cat) =>
-            cat.category.id === categoryId
-              ? { ...cat, selected: !cat.selected }
-              : cat
+          categories: toggleCategorySelection(state.categories, categoryId),
+        })),
+
+      setCategoriesSelected: (categoryIds, selected) =>
+        set((state) => ({
+          categories: setCategoriesSelection(
+            state.categories,
+            categoryIds,
+            selected,
           ),
         })),
 
       selectAllCategories: () =>
         set((state) => ({
-          categories: state.categories.map((cat) => ({
-            ...cat,
-            selected: true,
-          })),
+          categories: selectAllSelectableCategories(state.categories),
         })),
 
       deselectAllCategories: () =>
@@ -167,12 +138,28 @@ export const useNukeTuneStore = create<NukeTuneState>()(
           })),
         })),
 
-      setCategoryObjects: (categoryId, objects) =>
+      beginCategoryLoad: (categoryId) =>
         set((state) => ({
           categories: state.categories.map((cat) =>
-            cat.category.id === categoryId
-              ? { ...cat, objects: selectAllSelectable(objects), loaded: true }
-              : cat
+            cat.category.id === categoryId ? { ...cat, loading: true } : cat,
+          ),
+        })),
+
+      completeCategoryLoad: (categoryId, objects) =>
+        set((state) => ({
+          categories: completeCategoryLoadState(
+            state.categories,
+            categoryId,
+            objects,
+          ),
+        })),
+
+      failCategoryLoad: (categoryId, error) =>
+        set((state) => ({
+          categories: failCategoryLoadState(
+            state.categories,
+            categoryId,
+            error,
           ),
         })),
 
@@ -181,108 +168,48 @@ export const useNukeTuneStore = create<NukeTuneState>()(
           categories: state.categories.map((cat) =>
             cat.category.id === categoryId
               ? { ...cat, objects: toggleSelection(cat.objects, objectId) }
-              : cat
+              : cat,
           ),
         })),
 
       setObjectSelection: (targets, selected) =>
-        set((state) => {
-          const objectIdsByCategory = new Map<string, string[]>();
-
-          for (const target of targets) {
-            const objectIds = objectIdsByCategory.get(target.categoryId) ?? [];
-            objectIds.push(target.objectId);
-            objectIdsByCategory.set(target.categoryId, objectIds);
-          }
-
-          return {
-            categories: state.categories.map((cat) => {
-              const objectIds = objectIdsByCategory.get(cat.category.id);
-              return objectIds
-                ? {
-                    ...cat,
-                    objects: updateObjectSelection(cat.objects, objectIds, selected),
-                  }
-                : cat;
-            }),
-          };
-        }),
-
-      selectOnlyObjects: (categoryIds, targets) =>
-        set((state) => {
-          const scope = new Set(categoryIds);
-          const objectIdsByCategory = new Map<string, string[]>();
-          for (const target of targets) {
-            const objectIds = objectIdsByCategory.get(target.categoryId) ?? [];
-            objectIds.push(target.objectId);
-            objectIdsByCategory.set(target.categoryId, objectIds);
-          }
-
-          return {
-            categories: state.categories.map((cat) =>
-              scope.has(cat.category.id)
-                ? {
-                    ...cat,
-                    objects: selectOnly(cat.objects, objectIdsByCategory.get(cat.category.id) ?? []),
-                  }
-                : cat
-            ),
-          };
-        }),
-
-      setCategoryLoading: (categoryId, loading) =>
         set((state) => ({
-          categories: state.categories.map((cat) =>
-            cat.category.id === categoryId ? { ...cat, loading } : cat
+          categories: applyTargetsSelection(
+            state.categories,
+            targets,
+            selected,
           ),
         })),
 
-      setCategoryError: (categoryId, error) =>
+      selectOnlyObjects: (categoryIds, targets) =>
         set((state) => ({
-          categories: state.categories.map((cat) =>
-            cat.category.id === categoryId ? { ...cat, error } : cat
+          categories: applySelectOnlyObjects(
+            state.categories,
+            categoryIds,
+            targets,
           ),
         })),
 
       beginDeletionRun: (plan, options) =>
-        set((state) => ({
-          categories: beginRun(state.categories, plan),
-          deletionPhase: "deleting",
-          isPaused: false,
-          shouldCancel: false,
-          dryRun: options?.dryRun ?? false,
-        })),
+        set((state) => beginDeletionRunState(state, plan, options)),
+
+      completeDeletionRun: () => set({ deletionPhase: "complete" }),
 
       finishDryRun: () =>
-        set((state) => ({
-          categories: beginRun(state.categories, []),
-          previewOpen: true,
-          deletionPhase: "preview",
-          isPaused: false,
-          shouldCancel: false,
-          dryRun: false,
-          deletionLog: [],
-        })),
+        set((state) => finishDryRunState(state.categories)),
 
       recordDeletionResult: (entry) =>
         set((state) => ({
-          categories: state.categories.map((cat) => applyDeletionEntry(cat, entry)),
+          categories: state.categories.map((cat) =>
+            applyDeletionEntry(cat, entry),
+          ),
           deletionLog: [...state.deletionLog, entry],
         })),
 
-      // Only from idle/preview: while a run is confirming, deleting or showing
-      // its result, reopening the preview would hide the progress dialog.
       openPreview: () =>
-        set((state) =>
-          state.deletionPhase === "idle" || state.deletionPhase === "preview"
-            ? { previewOpen: true, deletionPhase: "preview" }
-            : {}
-        ),
+        set((state) => openPreviewState(state.deletionPhase)),
 
-      closePreview: () =>
-        set({ previewOpen: false, deletionPhase: "idle" }),
-
-      setDeletionPhase: (phase) => set({ deletionPhase: phase }),
+      closePreview: () => set({ deletionPhase: "idle" }),
 
       pauseDeletion: () => set({ isPaused: true }),
 
@@ -290,52 +217,25 @@ export const useNukeTuneStore = create<NukeTuneState>()(
 
       cancelDeletion: () => set({ shouldCancel: true, isPaused: false }),
 
-      addLogEntry: (entry) =>
-        set((state) => ({
-          deletionLog: [...state.deletionLog, entry],
-        })),
-
-      clearLog: () => set({ deletionLog: [] }),
-
-      reset: () =>
-        set({
-          categories: initialCategories,
-          previewOpen: false,
-          deletionPhase: "idle",
-          isPaused: false,
-          deletionLog: [],
-          shouldCancel: false,
-          dryRun: false,
-        }),
+      reset: () => set(createInitialWorkflowState()),
     }),
-    { name: "NukeTuneStore" }
-  )
+    { name: "NukeTuneStore" },
+  ),
 );
 
 /**
- * Discard everything scoped to the signed-in tenant: selections, fetched
- * objects, deletion state and tenant identity. Used on sign-out and whenever
- * the active account changes so tenant A's data never shows under tenant B.
+ * Atomically discard everything scoped to the signed-in tenant: selections,
+ * fetched objects, deletion state and tenant identity, while bumping
+ * `sessionEpoch` so any in-flight operations stop immediately.
  */
 export function resetTenantSession() {
-  // Invalidate any deletion still running for the previous account before
-  // clearing its state.
-  useNukeTuneStore.setState((current) => ({ sessionEpoch: current.sessionEpoch + 1 }));
-  const state = useNukeTuneStore.getState();
-  state.reset();
-  state.setUser(null, null, null);
-  state.setTenantInfo({
-    tenantId: null,
-    tenantName: null,
-    tenantDomain: null,
-    tenantStatus: "idle",
-  });
+  useNukeTuneStore.setState((current) => resetTenantSessionState(current));
 }
 
 // Selectors - use useShallow for array/object returns to prevent infinite re-renders
 export const useSelectedCategories = () =>
   useNukeTuneStore(
-    useShallow((state) => state.categories.filter((cat) => cat.selected))
+    useShallow((state) => state.categories.filter((cat) => cat.selected)),
   );
 
 export const useTotalObjectCount = () =>
@@ -344,9 +244,11 @@ export const useTotalObjectCount = () =>
       .filter((cat) => cat.selected)
       .reduce(
         (sum, cat) => sum + cat.objects.filter(isSelectedForDeletion).length,
-        0
-      )
+        0,
+      ),
   );
 
 export const useDeletionStats = () =>
-  useNukeTuneStore(useShallow((state) => computeDeletionStats(state.categories)));
+  useNukeTuneStore(
+    useShallow((state) => computeDeletionStats(state.categories)),
+  );

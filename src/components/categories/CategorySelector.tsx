@@ -46,6 +46,9 @@ const sectionActionClass =
 export function CategorySelector() {
   const categories = useNukeTuneStore((state) => state.categories);
   const toggleCategory = useNukeTuneStore((state) => state.toggleCategory);
+  const setCategoriesSelected = useNukeTuneStore(
+    (state) => state.setCategoriesSelected,
+  );
   const selectAll = useNukeTuneStore((state) => state.selectAllCategories);
   const deselectAll = useNukeTuneStore((state) => state.deselectAllCategories);
   const { loadCategoryObjects } = useIntune();
@@ -72,7 +75,13 @@ export function CategorySelector() {
   };
 
   const handleSetSection = (items: CategoryState[], selected: boolean) => {
-    for (const id of getBulkToggleIds(items, selected)) handleToggle(id);
+    const ids = getBulkToggleIds(items, selected);
+    if (ids.length === 0) return;
+    setCategoriesSelected(ids, selected);
+    if (selected) {
+      const idSet = new Set(ids);
+      items.filter((cat) => idSet.has(cat.category.id)).forEach(loadIfNeeded);
+    }
   };
 
   const handleSelectAll = () => {
