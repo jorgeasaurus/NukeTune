@@ -83,7 +83,7 @@
   }
 
   body {
-    font-family: var(--font-sans);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
     background: var(--void-black);
     color: #f1f5f9;
     -webkit-font-smoothing: antialiased;
@@ -178,17 +178,15 @@
 /* =========================================
    Typography Utilities
    ========================================= */
-.font-display {
-  font-family: var(--font-display);
-}
+@layer utilities {
+  .font-terminal {
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
 
-.font-terminal {
-  font-family: var(--font-mono);
-}
-
-.tabular-data {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  .tabular-data {
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* =========================================
@@ -368,7 +366,7 @@
   }
 
   .input-danger {
-    font-family: var(--font-mono);
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
     color: #ffffff;
     caret-color: #f87171;
   }
