@@ -12,9 +12,9 @@
 | 1 | SSOT for config (`env.js`), Global Commercial cloud endpoints, auth errors, Graph protocol | Done | `a9d94eb` |
 | 2 | Intune domain unification (`categories.js`, `deletionRun.js`), break `lib <-> utils` cycle, download & object display/selection SSOT | Done | `1286883` |
 | 3 | Zustand state machine normalization (`deletionPhase` SSOT, atomic transitions, delete dead actions/state) | Done | `d7b79b6` |
-| 4 | UI auth flow hook (`useSignInFlow`), auth component cohesion, unified `dangerLevel` tokens, modal a11y, CSS/doc cleanup | Done | (this commit) |
-| 5 | Machine-enforceable architecture constraints (ESLint layer rules + `architecture-contracts.test.mjs`) | In Progress | — |
-| 6 | Independent review, full verification (`test`, `check`, `format:check`, `build`), final audit | Pending | — |
+| 4 | UI auth flow hook (`useSignInFlow`), auth component cohesion, unified `dangerLevel` tokens, modal a11y, CSS/doc cleanup | Done | `d315106` |
+| 5 | Machine-enforceable architecture constraints (ESLint layer rules + `architecture-contracts.test.mjs`) | Done | (this commit) |
+| 6 | Independent review, full verification (`test`, `check`, `format:check`, `build`), final audit | In Progress | — |
 
 ## Pending Confirmation (Requires Product / Major Architectural Decision)
 
@@ -33,3 +33,4 @@ Items intentionally **not** changed unilaterally during refactoring:
 - **Batch 2**: Converted `categories.ts` → `categories.js` (deleted dead `icon` field and pass-through protection re-exports, co-located `isSelectableCategory`, eliminated regex test parsing); moved `deletionRun.js` into `src/lib/intune/` (breaking the `lib <-> utils` layer cycle); extracted `src/utils/download.ts` out of `service.ts`; unified `isSelectedForDeletion` (fixing `summarizeSelection` protected-object drift), `getObjectDisplayName`/`getObjectSubtitle`, and `buildExportFilename` across logs and inventory. Verified: `73/73` tests, `eslint`, `tsc`.
 - **Batch 3**: Made `deletionPhase` (`idle | preview | deleting | complete`) the single workflow state machine (deleted redundant `previewOpen`, phantom `confirming`, dead `userDisplayName`/`setUser`/`initializeCategories`/`addLogEntry`/`clearLog`, and unused `useIntune().getUserInfo`); extracted pure atomic transitions in `src/store/stateTransitions.js`; made `resetTenantSession`, category load completion/failure, section bulk selection, and run startup atomic; enforced `requiresAppPermissions` in store selection; added `tests/store-transitions.test.mjs`. Verified: `79/79` tests, `eslint`, `tsc`.
 - **Batch 4**: Extracted `useSignInFlow` hook (deduplicating `index.tsx` and `Navigation.tsx`); moved `SignInErrorAlert` into `src/components/auth/`; reused `SignInButton` inside `CloudEnvironmentSelector`; added `useModalA11y` to `DeletionProgress`; unified risk-tier styles in `src/components/ui/dangerLevel.ts`; eliminated legacy `--danger-red`/`--nuke-orange`/`--nuke-yellow` tokens, 13 dead CSS utility classes, and 3 dead JSX classes; aligned `_document.tsx` `theme-color` with `--void-black` and synced `setup.tsx` + `README.md`. Verified: `79/79` tests, `eslint`, `tsc`.
+- **Batch 5**: Added ESLint layer-boundary `no-restricted-imports` and `NEXT_PUBLIC_*` env SSOT rules; added `tests/architecture-contracts.test.mjs` enforcing DAG/cycle freedom, cloud URL SSOT, env SSOT, CSS token hygiene, modal a11y adoption, and README parity; recorded `ADR-0005`. Verified: `86/86` tests, `eslint`, `tsc`.
