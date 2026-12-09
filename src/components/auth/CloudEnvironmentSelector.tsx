@@ -55,7 +55,10 @@ export function CloudEnvironmentSelector({
               Environment Selection
             </span>
           </div>
-          <h2 id={titleId} className="font-display text-xl font-semibold text-white">
+          <h2
+            id={titleId}
+            className="font-display text-xl font-semibold text-white"
+          >
             Select Cloud Environment
           </h2>
           <p id={descriptionId} className="mt-1 text-sm text-[var(--text-dim)]">
@@ -85,16 +88,21 @@ export function CloudEnvironmentSelector({
         </div>
 
         <div className="mt-6 flex justify-end gap-3">
-          <button type="button" onClick={onCancel} className="btn-terminal text-xs">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="btn-terminal text-xs"
+          >
             Cancel
           </button>
           <button
             ref={continueRef}
             type="button"
             onClick={onContinue}
-            className="btn-success flex items-center gap-2 text-xs"
+            className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-white/25 bg-[#0a0c10] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_10px_26px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors duration-150 hover:border-[var(--brand-amber)] hover:bg-[#141821]"
           >
             <svg
+              aria-hidden="true"
               className="h-4 w-4"
               viewBox="0 0 21 21"
               fill="none"
