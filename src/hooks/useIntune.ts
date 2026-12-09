@@ -4,12 +4,11 @@ import { useNukeTuneStore } from "~/store";
 import {
   fetchCategoryObjects,
   deleteCategoryObjects,
-  exportLogToCsv,
-  downloadCsv,
-  downloadJson,
 } from "~/lib/intune/service";
 import type { IntuneCategory } from "~/types/intune";
-import { buildDeletionPlan, type DeletionPlanMode } from "~/utils/deletionRun";
+import { buildDeletionPlan, type DeletionPlanMode } from "~/lib/intune/deletionRun";
+import { exportLogToCsv } from "~/utils/csv";
+import { downloadCsv, downloadJson } from "~/utils/download";
 import {
   buildExportFilename,
   buildInventory,
@@ -122,10 +121,16 @@ export function useIntune() {
   }, [runDeletion]);
 
   const exportLog = useCallback(() => {
-    const { deletionLog, dryRun } = useNukeTuneStore.getState();
+    const { deletionLog, dryRun, tenantId, tenantDomain } =
+      useNukeTuneStore.getState();
     const csv = exportLogToCsv(deletionLog);
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-    downloadCsv(csv, `nuketune-${dryRun ? "dry-run" : "deletion"}-log-${timestamp}.csv`);
+    const filename = buildExportFilename(
+      dryRun ? "dry-run-log" : "deletion-log",
+      { id: tenantId, domain: tenantDomain },
+      new Date(),
+      "csv",
+    );
+    downloadCsv(csv, filename);
   }, []);
 
   /**

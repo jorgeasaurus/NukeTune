@@ -12,7 +12,7 @@ import {
   toggleObjectSelection as toggleSelection,
   selectAllSelectable,
   selectOnly,
-  isSelectableObject,
+  isSelectedForDeletion,
 } from "~/utils/objectSelection";
 import type { ObjectSelectionTarget } from "~/utils/objectSelection";
 import {
@@ -20,7 +20,7 @@ import {
   beginRun,
   computeDeletionStats,
   type DeletionPlanEntry,
-} from "~/utils/deletionRun";
+} from "~/lib/intune/deletionRun";
 
 export type DeletionPhase = "idle" | "preview" | "confirming" | "deleting" | "complete";
 export type TenantStatus = "idle" | "loading" | "loaded" | "failed";
@@ -343,8 +343,7 @@ export const useTotalObjectCount = () =>
     state.categories
       .filter((cat) => cat.selected)
       .reduce(
-        (sum, cat) =>
-          sum + cat.objects.filter((obj) => obj.selected && isSelectableObject(obj)).length,
+        (sum, cat) => sum + cat.objects.filter(isSelectedForDeletion).length,
         0
       )
   );

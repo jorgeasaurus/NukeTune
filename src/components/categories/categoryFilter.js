@@ -1,3 +1,6 @@
+import { isSelectableCategory } from "../../lib/intune/categories.js";
+import { isSelectedForDeletion } from "../../utils/objectSelection.js";
+
 /**
  * Pure helpers for the category selector: search, grouping by severity and
  * the selection summary shown in the sticky action bar.
@@ -5,6 +8,8 @@
  * @typedef {import("../../types/intune").CategoryState} CategoryState
  * @typedef {import("../../types/intune").DangerLevel} DangerLevel
  */
+
+export { isSelectableCategory };
 
 /** Display order of severity sections, most dangerous first. */
 export const SEVERITY_ORDER = /** @type {const} */ (["critical", "high", "medium", "low"]);
@@ -41,16 +46,6 @@ export function groupBySeverity(categories) {
 }
 
 /**
- * Whether a category can be selected at all.
- *
- * @param {Pick<CategoryState, "category">} cat
- * @returns {boolean}
- */
-export function isSelectableCategory(cat) {
-  return !cat.category.requiresAppPermissions;
-}
-
-/**
  * Ids of the categories whose selection must flip so that every selectable
  * category in `categories` ends up `selected`.
  *
@@ -67,8 +62,8 @@ export function getBulkToggleIds(categories, selected) {
 /**
  * Summary for the sticky action bar.
  *
- * `objectCount` counts selected objects in selected categories, matching
- * what the preview will offer for deletion.
+ * `objectCount` counts selected, non-protected objects in selected categories,
+ * matching what the preview will offer for deletion.
  *
  * @param {readonly CategoryState[]} categories
  * @returns {{ selectedCount: number, criticalCount: number, objectCount: number, loadingCount: number }}
@@ -84,7 +79,7 @@ export function summarizeSelection(categories) {
     if (cat.category.dangerLevel === "critical") criticalCount += 1;
     if (cat.loading) loadingCount += 1;
     for (const obj of cat.objects) {
-      if (obj.selected) objectCount += 1;
+      if (isSelectedForDeletion(obj)) objectCount += 1;
     }
   }
   return { selectedCount, criticalCount, objectCount, loadingCount };

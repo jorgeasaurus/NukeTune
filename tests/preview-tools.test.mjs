@@ -19,6 +19,11 @@ import {
 } from "../src/utils/quickFilters.js";
 import { selectOnly } from "../src/utils/objectSelection.js";
 import {
+  getObjectDisplayName,
+  getObjectSubtitle,
+  getObjectType,
+} from "../src/utils/objectDisplay.js";
+import {
   DEFAULT_PAGE_SIZE,
   clampPage,
   getPageCount,
@@ -34,7 +39,6 @@ const deviceConfigs = {
     listEndpoint: "/deviceManagement/deviceConfigurations",
     deleteEndpoint: "/deviceManagement/deviceConfigurations",
     useBeta: true,
-    icon: "settings",
   },
   selected: true,
   objects: [
@@ -262,4 +266,49 @@ test("pagination clamps out-of-range pages so a shrinking filter never shows an 
   assert.equal(getPageCount(0, 100), 1);
   assert.equal(getPageCount(100, 100), 1);
   assert.equal(getPageCount(101, 100), 2);
+});
+
+// --- object display -------------------------------------------------------
+
+test("object display resolves names, subtitles and Graph types across categories", () => {
+  assert.equal(
+    getObjectDisplayName({ id: "d1", deviceName: "LAPTOP-01" }, "managed-devices"),
+    "LAPTOP-01",
+  );
+  assert.equal(
+    getObjectDisplayName(
+      { id: "d2", serialNumber: "SN123", userPrincipalName: "alice@contoso.com" },
+      "managed-devices",
+    ),
+    "SN123 (alice@contoso.com)",
+  );
+  assert.equal(
+    getObjectDisplayName(
+      { id: "a1", serialNumber: "AP999", model: "Surface Pro" },
+      "autopilot-devices",
+    ),
+    "AP999 (Surface Pro)",
+  );
+  assert.equal(
+    getObjectSubtitle(
+      { id: "d1", operatingSystem: "Windows", osVersion: "10.0.22631", deviceName: "LAPTOP-01" },
+      "managed-devices",
+    ),
+    "Windows | 10.0.22631",
+  );
+  assert.equal(
+    getObjectSubtitle(
+      { id: "a1", manufacturer: "Microsoft", model: "Surface", enrollmentState: "enrolled" },
+      "autopilot-devices",
+    ),
+    "Microsoft Surface | enrolled",
+  );
+  assert.equal(
+    getObjectSubtitle({ id: "p1", description: "A".repeat(70) }, "device-configurations"),
+    `${"A".repeat(60)}...`,
+  );
+  assert.equal(
+    getObjectType({ id: "p1", "@odata.type": "#microsoft.graph.iosCompliancePolicy" }),
+    "iosCompliancePolicy",
+  );
 });

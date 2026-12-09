@@ -2,7 +2,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useNukeTuneStore, useDeletionStats } from "~/store";
 import { useIntune } from "~/hooks/useIntune";
 import { sortByDeletionOrder } from "~/lib/intune/deletionOrder";
-import { countRetryableFailures } from "~/utils/deletionRun";
+import { countRetryableFailures } from "~/lib/intune/deletionRun";
 import { CategoryRunProgress } from "./CategoryRunProgress";
 import { DeletionLog } from "./DeletionLog";
 

@@ -18,6 +18,10 @@ export const HYDRATION_KIT_MARKERS = Object.freeze([
   "Imported by Intune-Hydration-Kit",
 ]);
 
+const LOWERCASED_HYDRATION_MARKERS = HYDRATION_KIT_MARKERS.map((marker) =>
+  marker.toLowerCase(),
+);
+
 /** @type {QuickFilters} */
 export const EMPTY_QUICK_FILTERS = Object.freeze({
   nameQuery: "",
@@ -30,11 +34,12 @@ export const EMPTY_QUICK_FILTERS = Object.freeze({
  * @returns {boolean}
  */
 export function isHydrationKitObject(obj) {
-  const markers = HYDRATION_KIT_MARKERS.map((marker) => marker.toLowerCase());
   return [obj.description, obj.notes].some(
     (field) =>
       typeof field === "string" &&
-      markers.some((marker) => field.toLowerCase().includes(marker)),
+      LOWERCASED_HYDRATION_MARKERS.some((marker) =>
+        field.toLowerCase().includes(marker),
+      ),
   );
 }
 

@@ -1,5 +1,6 @@
 import { getProtectionReason } from "./protection.js";
 import { processBatch, CancelledError } from "../../utils/batchProcessor.js";
+import { getObjectDisplayName } from "../../utils/objectDisplay.js";
 
 /**
  * The per-category deletion pipeline: protection re-check, batching,
@@ -92,7 +93,7 @@ export async function runCategoryDeletion(category, objects, options) {
     categoryId: category.id,
     categoryName: category.name,
     objectId: obj.id,
-    objectName: obj.displayName ?? obj.name ?? obj.id,
+    objectName: getObjectDisplayName(obj, category.id),
     status,
     ...(message ? { message } : {}),
     ...(dryRun ? { dryRun: true } : {}),

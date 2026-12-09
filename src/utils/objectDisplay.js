@@ -55,3 +55,50 @@ export function getObjectType(obj) {
   const type = obj["@odata.type"];
   return typeof type === "string" ? type.replace("#microsoft.graph.", "") : "";
 }
+
+/**
+ * Secondary metadata line shown beneath an object's display name in previews.
+ *
+ * @param {DisplayableObject} obj
+ * @param {string} categoryId
+ * @returns {string | null}
+ */
+export function getObjectSubtitle(obj, categoryId) {
+  if (categoryId === "managed-devices") {
+    const parts = [];
+    const operatingSystem = text(obj.operatingSystem);
+    const osVersion = text(obj.osVersion);
+    const userPrincipalName = text(obj.userPrincipalName);
+
+    if (operatingSystem) parts.push(operatingSystem);
+    if (osVersion) parts.push(osVersion);
+    if (userPrincipalName && !text(obj.deviceName)) parts.push(userPrincipalName);
+
+    return parts.length > 0 ? parts.join(" | ") : null;
+  }
+
+  if (categoryId === "autopilot-devices") {
+    const manufacturer = text(obj.manufacturer);
+    const model = text(obj.model);
+    const enrollmentState = text(obj.enrollmentState);
+
+    const parts = [];
+    if (manufacturer && model && !text(obj.serialNumber)) {
+      parts.push(`${manufacturer} ${model}`);
+    } else if (manufacturer && !model) {
+      parts.push(manufacturer);
+    }
+    if (enrollmentState) parts.push(enrollmentState);
+
+    return parts.length > 0 ? parts.join(" | ") : null;
+  }
+
+  const description = text(obj.description);
+  if (description) {
+    return description.length > 60
+      ? `${description.substring(0, 60)}...`
+      : description;
+  }
+
+  return null;
+}

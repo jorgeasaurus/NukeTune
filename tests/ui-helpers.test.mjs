@@ -76,7 +76,11 @@ test("summarizeSelection counts selected categories, critical ones and selected 
   const summary = summarizeSelection([
     cat("a", "critical", {
       selected: true,
-      objects: [{ id: "1", selected: true }, { id: "2", selected: false }],
+      objects: [
+        { id: "1", selected: true },
+        { id: "2", selected: false },
+        { id: "p", selected: true, _protectedReason: "Built-in object" },
+      ],
     }),
     cat("b", "high", { selected: true, loading: true, objects: [{ id: "3", selected: true }] }),
     cat("c", "critical", { objects: [{ id: "4", selected: true }] }),

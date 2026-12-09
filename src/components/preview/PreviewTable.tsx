@@ -5,8 +5,13 @@ import {
   filterVisibleObjects,
   getObjectSelectionTargets,
   isSelectableObject,
+  isSelectedForDeletion,
 } from "~/utils/objectSelection";
-import { getObjectDisplayName, getObjectType } from "~/utils/objectDisplay";
+import {
+  getObjectDisplayName,
+  getObjectSubtitle,
+  getObjectType,
+} from "~/utils/objectDisplay";
 import {
   applyQuickFilters,
   EMPTY_QUICK_FILTERS,
@@ -19,47 +24,6 @@ import { DEFAULT_PAGE_SIZE, paginate } from "~/utils/pagination";
 
 interface PreviewTableProps {
   categories: CategoryState[];
-}
-
-// Helper to get additional info/subtitle for an object
-function getObjectSubtitle(obj: IntuneObject, categoryId: string): string | null {
-  if (categoryId === "managed-devices") {
-    const parts: string[] = [];
-    const operatingSystem = obj.operatingSystem as string | undefined;
-    const osVersion = obj.osVersion as string | undefined;
-    const userPrincipalName = obj.userPrincipalName as string | undefined;
-
-    if (operatingSystem) parts.push(operatingSystem);
-    if (osVersion) parts.push(osVersion);
-    if (userPrincipalName && !obj.deviceName) parts.push(userPrincipalName);
-
-    return parts.length > 0 ? parts.join(" | ") : null;
-  }
-
-  if (categoryId === "autopilot-devices") {
-    const manufacturer = obj.manufacturer as string | undefined;
-    const model = obj.model as string | undefined;
-    const enrollmentState = obj.enrollmentState as string | undefined;
-
-    const parts: string[] = [];
-    if (manufacturer && model && !obj.serialNumber) {
-      parts.push(`${manufacturer} ${model}`);
-    } else if (manufacturer && !model) {
-      parts.push(manufacturer);
-    }
-    if (enrollmentState) parts.push(enrollmentState);
-
-    return parts.length > 0 ? parts.join(" | ") : null;
-  }
-
-  // For other objects, show description if available
-  if (obj.description && typeof obj.description === "string" && obj.description.trim()) {
-    return obj.description.length > 60
-      ? obj.description.substring(0, 60) + "..."
-      : obj.description;
-  }
-
-  return null;
 }
 
 const dangerColors = {
@@ -153,10 +117,10 @@ export function PreviewTable({ categories }: PreviewTableProps) {
   };
 
   // Protected objects are shown as locked rows and never count as selected.
-  const selectedCount = allObjects.filter((obj) => obj.selected && isSelectableObject(obj)).length;
+  const selectedCount = allObjects.filter(isSelectedForDeletion).length;
   const protectedCount = allObjects.filter((obj) => !isSelectableObject(obj)).length;
   const filteredSelectable = filteredObjects.filter(isSelectableObject);
-  const filteredSelectedCount = filteredSelectable.filter((obj) => obj.selected).length;
+  const filteredSelectedCount = filteredSelectable.filter(isSelectedForDeletion).length;
   const allMatchingSelected =
     filteredSelectable.length > 0 && filteredSelectedCount === filteredSelectable.length;
 
@@ -182,7 +146,7 @@ export function PreviewTable({ categories }: PreviewTableProps) {
   const rowView = (obj: PreviewObject) => {
     const displayName = getObjectDisplayName(obj, obj.categoryId);
     const protectedReason = obj._protectedReason;
-    const isSelected = !protectedReason && (obj.selected ?? false);
+    const isSelected = isSelectedForDeletion(obj);
     return {
       key: `${obj.categoryId}-${obj.id}`,
       displayName,
@@ -230,7 +194,7 @@ export function PreviewTable({ categories }: PreviewTableProps) {
           <option value="all">All Categories</option>
           {categories.map((cat) => (
             <option key={cat.category.id} value={cat.category.id}>
-              {cat.category.name} ({cat.objects.filter((o) => o.selected && isSelectableObject(o)).length}/{cat.objects.length})
+              {cat.category.name} ({cat.objects.filter(isSelectedForDeletion).length}/{cat.objects.length})
             </option>
           ))}
         </select>

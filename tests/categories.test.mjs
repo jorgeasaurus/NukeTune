@@ -1,34 +1,13 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+import { INTUNE_CATEGORIES } from "../src/lib/intune/categories.js";
 import { DELETION_ORDER, getDeletionRank } from "../src/lib/intune/deletionOrder.js";
 import { getProtectionReason } from "../src/lib/intune/protection.js";
 
-// categories.ts is TypeScript with a path alias, so parse the catalogue
-// textually: one `{ ... }` object per category inside INTUNE_CATEGORIES.
-async function loadCategories() {
-  const source = await readFile(new URL("../src/lib/intune/categories.ts", import.meta.url), "utf8");
-  const body = source.slice(source.indexOf("INTUNE_CATEGORIES"), source.indexOf("\n];"));
-  const blocks = body.split(/\n {2}\{\n/).slice(1);
-  return blocks.map((block) => {
-    const field = (name) => block.match(new RegExp(`^\\s{4}${name}: "([^"]*)"`, "m"))?.[1];
-    const flag = (name) => block.match(new RegExp(`^\\s{4}${name}: (true|false)`, "m"))?.[1];
-    return {
-      id: field("id"),
-      name: field("name"),
-      description: field("description"),
-      dangerLevel: field("dangerLevel"),
-      listEndpoint: field("listEndpoint"),
-      deleteEndpoint: field("deleteEndpoint"),
-      useBeta: flag("useBeta"),
-    };
-  });
-}
-
-test("every category is well-formed, unique and in the deletion order", async () => {
-  const categories = await loadCategories();
-  assert.ok(categories.length >= 39, `parsed ${categories.length} categories`);
+test("every category is well-formed, unique and in the deletion order", () => {
+  const categories = INTUNE_CATEGORIES;
+  assert.ok(categories.length >= 39, `found ${categories.length} categories`);
 
   const ids = categories.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length, "category ids are unique");
@@ -38,10 +17,10 @@ test("every category is well-formed, unique and in the deletion order", async ()
   for (const c of categories) {
     assert.ok(c.id && c.name && c.description, `${c.id} has id, name and description`);
     assert.ok(["low", "medium", "high", "critical"].includes(c.dangerLevel), `${c.id} danger level`);
-    assert.ok(c.listEndpoint?.startsWith("/"), `${c.id} listEndpoint starts with /`);
-    assert.ok(c.deleteEndpoint?.startsWith("/"), `${c.id} deleteEndpoint starts with /`);
+    assert.ok(c.listEndpoint.startsWith("/"), `${c.id} listEndpoint starts with /`);
+    assert.ok(c.deleteEndpoint.startsWith("/"), `${c.id} deleteEndpoint starts with /`);
     assert.ok(!c.listEndpoint.includes("?"), `${c.id} puts query options in filter, not the path`);
-    assert.ok(c.useBeta === "true" || c.useBeta === "false", `${c.id} declares useBeta`);
+    assert.equal(typeof c.useBeta, "boolean", `${c.id} declares useBeta`);
     assert.ok(DELETION_ORDER.includes(c.id), `${c.id} is in DELETION_ORDER`);
     assert.ok(!/Azure AD/.test(`${c.name} ${c.description}`), `${c.id} says Microsoft Entra, not Azure AD`);
   }
@@ -50,8 +29,8 @@ test("every category is well-formed, unique and in the deletion order", async ()
   assert.deepEqual(DELETION_ORDER.filter((id) => !ids.includes(id)), []);
 });
 
-test("new categories use the documented Graph endpoints", async () => {
-  const byId = Object.fromEntries((await loadCategories()).map((c) => [c.id, c]));
+test("new categories use the documented Graph endpoints", () => {
+  const byId = Object.fromEntries(INTUNE_CATEGORIES.map((c) => [c.id, c]));
   const expected = {
     "feature-update-profiles": "/deviceManagement/windowsFeatureUpdateProfiles",
     "quality-update-profiles": "/deviceManagement/windowsQualityUpdateProfiles",
@@ -71,7 +50,7 @@ test("new categories use the documented Graph endpoints", async () => {
     assert.equal(byId[id].listEndpoint, endpoint, `${id} list`);
     assert.equal(byId[id].deleteEndpoint, endpoint, `${id} delete`);
     // These collections are only in the beta Graph schema the sources cover.
-    assert.equal(byId[id].useBeta, "true", `${id} uses beta`);
+    assert.equal(byId[id].useBeta, true, `${id} uses beta`);
   }
 
   assert.match(byId["app-protection-windows"].name, /legacy/i);

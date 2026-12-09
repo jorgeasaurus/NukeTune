@@ -12,7 +12,7 @@ import {
   beginRun,
   buildDeletionPlan,
   computeDeletionStats,
-} from "../src/utils/deletionRun.js";
+} from "../src/lib/intune/deletionRun.js";
 import { exportLogToCsv } from "../src/utils/csv.js";
 
 const category = {
@@ -23,7 +23,6 @@ const category = {
   listEndpoint: "/deviceManagement/deviceConfigurations",
   deleteEndpoint: "/deviceManagement/deviceConfigurations",
   useBeta: true,
-  icon: "settings",
 };
 
 const objects = [
@@ -212,4 +211,24 @@ test("deletion log CSV carries the dry-run flag", () => {
   const [header, row] = csv.split("\n");
   assert.ok(header.endsWith(",Dry Run"));
   assert.ok(row.endsWith(`"${DRY_RUN_MESSAGE}","yes"`));
+});
+
+test("deletion pipeline logs human-readable device names using canonical display naming", async () => {
+  const managedDevicesCategory = {
+    ...category,
+    id: "managed-devices",
+    name: "Managed Devices",
+  };
+  const log = [];
+  await runCategoryDeletion(
+    managedDevicesCategory,
+    [{ id: "dev-guid-12345678", deviceName: "LAPTOP-42", selected: true }],
+    {
+      ...fast,
+      deleteObject: async () => "deleted",
+      dryRun: true,
+      onItemComplete: (entry) => log.push(entry),
+    },
+  );
+  assert.equal(log[0]?.objectName, "LAPTOP-42");
 });

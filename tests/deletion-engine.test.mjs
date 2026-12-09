@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { INTUNE_CATEGORIES } from "../src/lib/intune/categories.js";
 import {
   getProtectionReason,
   isProtectedObject,
@@ -27,7 +28,7 @@ import {
   computeDeletionStats,
   countRetryableFailures,
   getRunProgress,
-} from "../src/utils/deletionRun.js";
+} from "../src/lib/intune/deletionRun.js";
 
 // --- protection -----------------------------------------------------------
 
@@ -164,11 +165,8 @@ test("deletion order respects dependencies", () => {
   assert.equal(new Set(DELETION_ORDER).size, DELETION_ORDER.length);
 });
 
-test("deletion order covers every category in the catalogue", async () => {
-  // categories.ts is TypeScript; read the ids textually instead of importing it.
-  const { readFile } = await import("node:fs/promises");
-  const source = await readFile(new URL("../src/lib/intune/categories.ts", import.meta.url), "utf8");
-  const ids = [...source.matchAll(/^\s{4}id: "([^"]+)"/gm)].map((m) => m[1]);
+test("deletion order covers every category in the catalogue", () => {
+  const ids = INTUNE_CATEGORIES.map((category) => category.id);
   assert.ok(ids.length > 20);
   assert.deepEqual(ids.filter((id) => !DELETION_ORDER.includes(id)), []);
 });

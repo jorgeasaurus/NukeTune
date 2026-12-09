@@ -62,6 +62,17 @@ export function isSelectableObject(object) {
 }
 
 /**
+ * Authoritative predicate for whether an object is queued for deletion:
+ * selected AND not protected.
+ *
+ * @param {SelectableObject} object
+ * @returns {boolean}
+ */
+export function isSelectedForDeletion(object) {
+  return object.selected === true && isSelectableObject(object);
+}
+
+/**
  * @template {SelectableObject} T
  * @param {readonly T[]} objects
  * @param {readonly string[]} objectIds

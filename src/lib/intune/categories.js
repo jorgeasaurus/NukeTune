@@ -1,6 +1,15 @@
-import type { IntuneCategory } from "~/types/intune";
+/**
+ * Authoritative catalogue of supported Intune / Entra object categories.
+ * Authored as pure ESM JS with JSDoc types (checked by `tsc` via `checkJs`)
+ * so Node's native test runner imports the catalogue directly without
+ * transpilation or text-parsing.
+ *
+ * @typedef {import("../../types/intune").IntuneCategory} IntuneCategory
+ * @typedef {import("../../types/intune").CategoryState} CategoryState
+ */
 
-export const INTUNE_CATEGORIES: IntuneCategory[] = [
+/** @type {readonly IntuneCategory[]} */
+export const INTUNE_CATEGORIES = [
   {
     id: "managed-devices",
     name: "Managed Devices",
@@ -9,7 +18,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/managedDevices",
     deleteEndpoint: "/deviceManagement/managedDevices",
     useBeta: false,
-    icon: "devices",
   },
   {
     id: "autopilot-devices",
@@ -19,7 +27,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/windowsAutopilotDeviceIdentities",
     deleteEndpoint: "/deviceManagement/windowsAutopilotDeviceIdentities",
     useBeta: false,
-    icon: "autopilot",
   },
   {
     id: "autopilot-profiles",
@@ -29,7 +36,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/windowsAutopilotDeploymentProfiles",
     deleteEndpoint: "/deviceManagement/windowsAutopilotDeploymentProfiles",
     useBeta: true,
-    icon: "profile",
     // Profiles cannot be deleted while assigned.
     deleteAssignmentsFirst: true,
   },
@@ -41,7 +47,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceAppManagement/mobileApps",
     deleteEndpoint: "/deviceAppManagement/mobileApps",
     useBeta: true,
-    icon: "apps",
     // Same filter the Intune portal uses: hides Microsoft's built-in
     // managed store apps that are not assigned.
     filter:
@@ -55,17 +60,16 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceAppManagement/mobileAppConfigurations",
     deleteEndpoint: "/deviceAppManagement/mobileAppConfigurations",
     useBeta: true,
-    icon: "config",
   },
   {
     id: "managed-app-configurations",
     name: "App Configurations (MAM)",
-    description: "App configuration policies for managed apps (no enrollment required)",
+    description:
+      "App configuration policies for managed apps (no enrollment required)",
     dangerLevel: "high",
     listEndpoint: "/deviceAppManagement/targetedManagedAppConfigurations",
     deleteEndpoint: "/deviceAppManagement/targetedManagedAppConfigurations",
     useBeta: true,
-    icon: "config",
   },
   {
     id: "app-protection-ios",
@@ -75,7 +79,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceAppManagement/iosManagedAppProtections",
     deleteEndpoint: "/deviceAppManagement/iosManagedAppProtections",
     useBeta: true,
-    icon: "shield",
   },
   {
     id: "app-protection-android",
@@ -85,7 +88,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceAppManagement/androidManagedAppProtections",
     deleteEndpoint: "/deviceAppManagement/androidManagedAppProtections",
     useBeta: true,
-    icon: "shield",
   },
   {
     id: "app-protection-windows-mam",
@@ -95,29 +97,30 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceAppManagement/windowsManagedAppProtections",
     deleteEndpoint: "/deviceAppManagement/windowsManagedAppProtections",
     useBeta: true,
-    icon: "shield",
   },
   {
     id: "app-protection-windows",
     // Kept under its original id so existing selections keep working; this
     // endpoint is WIP without enrollment (WIP-WE), which Microsoft has retired.
     name: "Windows Information Protection (legacy)",
-    description: "Retired WIP policies for devices that are not MDM enrolled",
+    description:
+      "Retired WIP policies for devices that are not MDM enrolled",
     dangerLevel: "high",
     listEndpoint: "/deviceAppManagement/windowsInformationProtectionPolicies",
-    deleteEndpoint: "/deviceAppManagement/windowsInformationProtectionPolicies",
+    deleteEndpoint:
+      "/deviceAppManagement/windowsInformationProtectionPolicies",
     useBeta: true,
-    icon: "shield",
   },
   {
     id: "wip-mdm-policies",
     name: "Windows Information Protection (legacy, MDM)",
     description: "Retired WIP policies for MDM-enrolled devices",
     dangerLevel: "high",
-    listEndpoint: "/deviceAppManagement/mdmWindowsInformationProtectionPolicies",
-    deleteEndpoint: "/deviceAppManagement/mdmWindowsInformationProtectionPolicies",
+    listEndpoint:
+      "/deviceAppManagement/mdmWindowsInformationProtectionPolicies",
+    deleteEndpoint:
+      "/deviceAppManagement/mdmWindowsInformationProtectionPolicies",
     useBeta: true,
-    icon: "shield",
   },
   {
     id: "device-configurations",
@@ -127,7 +130,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/deviceConfigurations",
     deleteEndpoint: "/deviceManagement/deviceConfigurations",
     useBeta: true,
-    icon: "settings",
   },
   {
     id: "configuration-policies",
@@ -137,7 +139,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/configurationPolicies",
     deleteEndpoint: "/deviceManagement/configurationPolicies",
     useBeta: true,
-    icon: "catalog",
   },
   {
     id: "compliance-policies",
@@ -147,7 +148,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/deviceCompliancePolicies",
     deleteEndpoint: "/deviceManagement/deviceCompliancePolicies",
     useBeta: true,
-    icon: "compliance",
   },
   {
     id: "compliance-policies-v2",
@@ -157,7 +157,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/compliancePolicies",
     deleteEndpoint: "/deviceManagement/compliancePolicies",
     useBeta: true,
-    icon: "compliance",
   },
   {
     id: "compliance-scripts",
@@ -167,7 +166,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/deviceComplianceScripts",
     deleteEndpoint: "/deviceManagement/deviceComplianceScripts",
     useBeta: true,
-    icon: "script",
   },
   {
     id: "feature-update-profiles",
@@ -177,7 +175,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/windowsFeatureUpdateProfiles",
     deleteEndpoint: "/deviceManagement/windowsFeatureUpdateProfiles",
     useBeta: true,
-    icon: "update",
   },
   {
     id: "quality-update-profiles",
@@ -187,7 +184,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/windowsQualityUpdateProfiles",
     deleteEndpoint: "/deviceManagement/windowsQualityUpdateProfiles",
     useBeta: true,
-    icon: "update",
   },
   {
     id: "quality-update-policies",
@@ -197,7 +193,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/windowsQualityUpdatePolicies",
     deleteEndpoint: "/deviceManagement/windowsQualityUpdatePolicies",
     useBeta: true,
-    icon: "update",
   },
   {
     id: "driver-update-profiles",
@@ -207,7 +202,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/windowsDriverUpdateProfiles",
     deleteEndpoint: "/deviceManagement/windowsDriverUpdateProfiles",
     useBeta: true,
-    icon: "update",
   },
   {
     id: "conditional-access",
@@ -217,7 +211,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/identity/conditionalAccess/policies",
     deleteEndpoint: "/identity/conditionalAccess/policies",
     useBeta: false,
-    icon: "lock",
   },
   {
     id: "entra-groups",
@@ -227,7 +220,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/groups",
     deleteEndpoint: "/groups",
     useBeta: false,
-    icon: "group",
   },
   {
     id: "powershell-scripts",
@@ -237,7 +229,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/deviceManagementScripts",
     deleteEndpoint: "/deviceManagement/deviceManagementScripts",
     useBeta: true,
-    icon: "script",
   },
   {
     id: "shell-scripts",
@@ -247,7 +238,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/deviceShellScripts",
     deleteEndpoint: "/deviceManagement/deviceShellScripts",
     useBeta: true,
-    icon: "terminal",
   },
   {
     id: "remediation-scripts",
@@ -257,7 +247,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/deviceHealthScripts",
     deleteEndpoint: "/deviceManagement/deviceHealthScripts",
     useBeta: true,
-    icon: "health",
   },
   {
     id: "custom-attribute-scripts",
@@ -267,7 +256,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/deviceCustomAttributeShellScripts",
     deleteEndpoint: "/deviceManagement/deviceCustomAttributeShellScripts",
     useBeta: true,
-    icon: "attribute",
   },
   {
     id: "enrollment-configurations",
@@ -277,7 +265,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/deviceEnrollmentConfigurations",
     deleteEndpoint: "/deviceManagement/deviceEnrollmentConfigurations",
     useBeta: true,
-    icon: "enroll",
   },
   {
     id: "group-policy-configurations",
@@ -287,19 +274,18 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/groupPolicyConfigurations",
     deleteEndpoint: "/deviceManagement/groupPolicyConfigurations",
     useBeta: true,
-    icon: "policy",
   },
   {
     id: "security-baselines",
     // deviceManagement/intents holds template-based security baselines and
     // the legacy (template-based) endpoint security policies.
     name: "Security Baselines & Legacy Endpoint Security",
-    description: "Template-based security baselines and legacy endpoint security policies (intents)",
+    description:
+      "Template-based security baselines and legacy endpoint security policies (intents)",
     dangerLevel: "high",
     listEndpoint: "/deviceManagement/intents",
     deleteEndpoint: "/deviceManagement/intents",
     useBeta: true,
-    icon: "baseline",
   },
   {
     id: "policy-sets",
@@ -309,17 +295,16 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceAppManagement/policySets",
     deleteEndpoint: "/deviceAppManagement/policySets",
     useBeta: true,
-    icon: "bundle",
   },
   {
     id: "reusable-policy-settings",
     name: "Reusable Settings",
-    description: "Reusable setting groups referenced by Settings Catalog and endpoint security policies",
+    description:
+      "Reusable setting groups referenced by Settings Catalog and endpoint security policies",
     dangerLevel: "medium",
     listEndpoint: "/deviceManagement/reusablePolicySettings",
     deleteEndpoint: "/deviceManagement/reusablePolicySettings",
     useBeta: true,
-    icon: "reusable",
   },
   {
     id: "assignment-filters",
@@ -329,7 +314,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/assignmentFilters",
     deleteEndpoint: "/deviceManagement/assignmentFilters",
     useBeta: true,
-    icon: "filter",
   },
   {
     id: "device-categories",
@@ -339,7 +323,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/deviceCategories",
     deleteEndpoint: "/deviceManagement/deviceCategories",
     useBeta: true,
-    icon: "category",
   },
   {
     id: "scope-tags",
@@ -349,7 +332,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/roleScopeTags",
     deleteEndpoint: "/deviceManagement/roleScopeTags",
     useBeta: true,
-    icon: "tag",
   },
   {
     id: "role-definitions",
@@ -359,7 +341,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/roleDefinitions",
     deleteEndpoint: "/deviceManagement/roleDefinitions",
     useBeta: true,
-    icon: "role",
   },
   {
     id: "role-assignments",
@@ -369,7 +350,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/roleAssignments",
     deleteEndpoint: "/deviceManagement/roleAssignments",
     useBeta: true,
-    icon: "assignment",
   },
   {
     id: "notification-templates",
@@ -379,7 +359,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/notificationMessageTemplates",
     deleteEndpoint: "/deviceManagement/notificationMessageTemplates",
     useBeta: true,
-    icon: "notification",
   },
   {
     id: "branding-profiles",
@@ -389,7 +368,6 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/intuneBrandingProfiles",
     deleteEndpoint: "/deviceManagement/intuneBrandingProfiles",
     useBeta: true,
-    icon: "branding",
   },
   {
     id: "terms-and-conditions",
@@ -399,11 +377,15 @@ export const INTUNE_CATEGORIES: IntuneCategory[] = [
     listEndpoint: "/deviceManagement/termsAndConditions",
     deleteEndpoint: "/deviceManagement/termsAndConditions",
     useBeta: true,
-    icon: "terms",
   },
 ];
 
-// Protection rules live in ./protection.js (default enrollment
-// configurations, Default scope tag, default branding profile, built-ins,
-// synced groups, name patterns).
-export { PROTECTED_PATTERNS, isProtectedObject } from "./protection";
+/**
+ * Whether a category can be selected in delegated mode.
+ *
+ * @param {Pick<CategoryState, "category">} cat
+ * @returns {boolean}
+ */
+export function isSelectableCategory(cat) {
+  return !cat.category.requiresAppPermissions;
+}

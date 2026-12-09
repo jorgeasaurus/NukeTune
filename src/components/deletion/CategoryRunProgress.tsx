@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { CategoryState } from "~/types/intune";
-import { getProcessedCount } from "~/utils/deletionRun";
+import { getProcessedCount } from "~/lib/intune/deletionRun";
 import { getRunSegments, summarizeRunCategories } from "./runSummary";
 
 /**

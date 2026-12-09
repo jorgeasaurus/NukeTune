@@ -1,12 +1,15 @@
-import { sortByDeletionOrder } from "../lib/intune/deletionOrder.js";
-import { isSelectableObject } from "./objectSelection.js";
+import { sortByDeletionOrder } from "./deletionOrder.js";
+import {
+  isSelectableObject,
+  isSelectedForDeletion,
+} from "../../utils/objectSelection.js";
 
 /**
  * Pure accounting for a deletion run. The store applies these so there is a
  * single source of truth for per-category counts.
  *
- * @typedef {import("../types/intune").CategoryState} CategoryState
- * @typedef {import("../types/intune").DeletionLogEntry} DeletionLogEntry
+ * @typedef {import("../../types/intune").CategoryState} CategoryState
+ * @typedef {import("../../types/intune").DeletionLogEntry} DeletionLogEntry
  * @typedef {{ categoryId: string, objectIds: string[] }} DeletionPlanEntry
  * @typedef {"selected" | "failed"} DeletionPlanMode
  */
@@ -39,7 +42,7 @@ export function buildDeletionPlan(categories, mode) {
     } else {
       if (!cat.selected) continue;
       objectIds = cat.objects
-        .filter((obj) => obj.selected === true && isSelectableObject(obj))
+        .filter(isSelectedForDeletion)
         .map((obj) => obj.id);
     }
     if (objectIds.length > 0) {
@@ -59,7 +62,9 @@ export function buildDeletionPlan(categories, mode) {
  * @returns {C[]}
  */
 export function beginRun(categories, plan) {
-  const totals = new Map(plan.map((entry) => [entry.categoryId, entry.objectIds.length]));
+  const totals = new Map(
+    plan.map((entry) => [entry.categoryId, entry.objectIds.length]),
+  );
   return categories.map((cat) => ({
     ...cat,
     runTotal: totals.get(cat.category.id) ?? 0,
@@ -74,8 +79,8 @@ export function beginRun(categories, plan) {
  * Applies one deletion result to its category.
  *
  * Deleted objects are removed so they can no longer be selected or counted
- * as pending (dry-run successes are only counted); failed objects are remembered for "Retry failed"; skipped
- * objects are deselected.
+ * as pending (dry-run successes are only counted); failed objects are
+ * remembered for "Retry failed"; skipped objects are deselected.
  *
  * @template {CategoryState} C
  * @param {C} cat
@@ -96,7 +101,9 @@ export function applyDeletionEntry(cat, entry) {
         ...cat,
         deletedCount: cat.deletedCount + 1,
         objects: cat.objects.filter((obj) => obj.id !== entry.objectId),
-        failedObjectIds: cat.failedObjectIds.filter((id) => id !== entry.objectId),
+        failedObjectIds: cat.failedObjectIds.filter(
+          (id) => id !== entry.objectId,
+        ),
       };
     case "error":
       return {
@@ -157,7 +164,10 @@ export function computeDeletionStats(categories) {
     totalFailed,
     totalSkipped,
     totalObjects,
-    totalRemaining: Math.max(0, totalObjects - totalDeleted - totalFailed - totalSkipped),
+    totalRemaining: Math.max(
+      0,
+      totalObjects - totalDeleted - totalFailed - totalSkipped,
+    ),
   };
 }
 

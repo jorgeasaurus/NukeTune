@@ -31,7 +31,6 @@ export interface IntuneCategory {
   listEndpoint: string;
   deleteEndpoint: string;
   useBeta: boolean;
-  icon: string;
   /** Raw OData $filter applied to the list call. */
   filter?: string;
   /** Delete `{object}/assignments/*` before deleting the object itself. */

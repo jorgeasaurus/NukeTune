@@ -1,6 +1,6 @@
 import { encodeCsvCell } from "./csv.js";
 import { getObjectDisplayName, getObjectType } from "./objectDisplay.js";
-import { isSelectableObject } from "./objectSelection.js";
+import { isSelectedForDeletion } from "./objectSelection.js";
 
 /**
  * Pre-deletion inventory export. This records the list properties Graph
@@ -53,14 +53,6 @@ export function stripAppFields(obj) {
     raw[key] = value;
   }
   return raw;
-}
-
-/**
- * @param {IntuneObject} obj
- * @returns {boolean}
- */
-function isSelectedForDeletion(obj) {
-  return obj.selected === true && isSelectableObject(obj);
 }
 
 /**

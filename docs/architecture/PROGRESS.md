@@ -9,9 +9,9 @@
 | Batch | Focus | Status | Commit |
 | --- | --- | --- | --- |
 | 0 | Architecture map, ADRs, progress tracker, ESLint local/CI parity | Done | `644baba` |
-| 1 | SSOT for config (`env.js`), Global Commercial cloud endpoints, auth errors, Graph protocol | Done | (this commit) |
-| 2 | Intune domain unification (`categories.js`, `deletionRun.js`), break `lib <-> utils` cycle, download & object display/selection SSOT | In Progress | — |
-| 3 | Zustand state machine normalization (`deletionPhase` SSOT, atomic transitions, delete dead actions/state) | Pending | — |
+| 1 | SSOT for config (`env.js`), Global Commercial cloud endpoints, auth errors, Graph protocol | Done | `a9d94eb` |
+| 2 | Intune domain unification (`categories.js`, `deletionRun.js`), break `lib <-> utils` cycle, download & object display/selection SSOT | Done | (this commit) |
+| 3 | Zustand state machine normalization (`deletionPhase` SSOT, atomic transitions, delete dead actions/state) | In Progress | — |
 | 4 | UI auth flow hook (`useSignInFlow`), auth component cohesion, unified `dangerLevel` tokens, modal a11y, CSS/doc cleanup | Pending | — |
 | 5 | Machine-enforceable architecture constraints (ESLint layer rules + `architecture-contracts.test.mjs`) | Pending | — |
 | 6 | Independent review, full verification (`test`, `check`, `format:check`, `build`), final audit | Pending | — |
@@ -30,3 +30,4 @@ Items intentionally **not** changed unilaterally during refactoring:
 
 - **Batch 0**: Added `docs/architecture/ARCHITECTURE.md`, `PROGRESS.md`, and `ADR-0001`..`ADR-0004`; updated `eslint.config.js` to ignore `video/**` and `.worktrees/**` so local lint matches CI. Verified: `67/67` tests, `eslint`, `tsc`.
 - **Batch 1**: Unified Global Commercial cloud origins/authority in `commercialCloud.js` (imported directly by `next.config.js` and `graphClient.ts`); routed `msalConfig.ts` through `~/env` and deleted dead `graphScopes`; reused `clearUnsupportedAccount`; extracted canonical `src/lib/auth/authErrors.js` and `src/lib/graph/graphProtocol.js`; added `tests/graph-auth.test.mjs`. Verified: `71/71` tests, `eslint`, `tsc`.
+- **Batch 2**: Converted `categories.ts` → `categories.js` (deleted dead `icon` field and pass-through protection re-exports, co-located `isSelectableCategory`, eliminated regex test parsing); moved `deletionRun.js` into `src/lib/intune/` (breaking the `lib <-> utils` layer cycle); extracted `src/utils/download.ts` out of `service.ts`; unified `isSelectedForDeletion` (fixing `summarizeSelection` protected-object drift), `getObjectDisplayName`/`getObjectSubtitle`, and `buildExportFilename` across logs and inventory. Verified: `73/73` tests, `eslint`, `tsc`.
