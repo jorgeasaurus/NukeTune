@@ -2,7 +2,7 @@ import { type AppType } from "next/app";
 import { useRouter } from "next/router";
 import { useEffect, useState, useRef } from "react";
 import { MsalProvider } from "@azure/msal-react";
-import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import {
   msalInstance,
@@ -13,14 +13,19 @@ import { TenantSessionSync } from "~/components/auth/TenantSessionSync";
 
 import "~/styles/globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+});
+
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-mono",
+  variable: "--font-jetbrains-mono",
 });
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--font-space-grotesk",
 });
 
 const MyApp: AppType = ({ Component, pageProps }) => {
@@ -52,14 +57,19 @@ const MyApp: AppType = ({ Component, pageProps }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const fontVars = `${inter.variable} ${jetbrainsMono.variable} ${spaceGrotesk.variable} font-sans`;
+
   if (initError !== null) {
     return (
-      <div className={`${jetbrainsMono.variable} ${spaceGrotesk.variable} font-mono`}>
+      <div className={fontVars}>
         <div className="flex min-h-screen items-center justify-center bg-[var(--void-black)] p-4">
-          <div className="console-panel w-full max-w-lg rounded-xl p-8" role="alert">
+          <div
+            className="console-panel w-full max-w-lg rounded-2xl p-8"
+            role="alert"
+          >
             <div className="mb-2 flex items-center gap-2">
               <span className="status-dot status-dot-danger" />
-              <span className="text-xs font-medium uppercase tracking-wider text-[var(--text-dim)]">
+              <span className="font-mono text-xs font-medium tracking-wider text-[var(--text-dim)] uppercase">
                 Initialization Failed
               </span>
             </div>
@@ -70,7 +80,7 @@ const MyApp: AppType = ({ Component, pageProps }) => {
               Check that the app registration client ID is configured and that
               this browser allows session storage for this site.
             </p>
-            <pre className="mt-4 overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--console-border)] bg-black/30 p-3 text-xs text-[var(--critical-red)]">
+            <pre className="mt-4 overflow-auto rounded-lg border border-[var(--console-border)] bg-black/40 p-3 font-mono text-xs break-words whitespace-pre-wrap text-[var(--critical-red)]">
               {initError}
             </pre>
             <div className="mt-6 flex justify-end">
@@ -90,18 +100,15 @@ const MyApp: AppType = ({ Component, pageProps }) => {
 
   if (!isInitialized) {
     return (
-      <div className={`${jetbrainsMono.variable} ${spaceGrotesk.variable} font-mono`}>
-        <div className="flex min-h-screen items-center justify-center bg-[var(--void-black)]">
-          <div className="console-panel rounded-xl p-8 text-center">
-            <div className="relative mx-auto mb-4 h-10 w-10">
-              <div className="absolute inset-0 animate-spin rounded-full border-2 border-[var(--console-border)] border-t-[var(--danger-red)]" />
-              <div
-                className="absolute inset-2 animate-spin rounded-full border-2 border-[var(--console-border)] border-t-[var(--nuke-orange)]"
-                style={{ animationDirection: "reverse", animationDuration: "1.5s" }}
-              />
-            </div>
-            <p className="text-sm text-[var(--text-dim)]">
-              <span className="text-[var(--terminal-green)]">$</span> Initializing NukeTune...
+      <div className={fontVars}>
+        <div className="flex min-h-screen items-center justify-center bg-[var(--void-black)] px-4">
+          <div className="console-panel rounded-2xl px-8 py-7 text-center">
+            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-[var(--nuke-orange)]" />
+            <p className="text-sm font-medium text-white">
+              Initializing NukeTune
+            </p>
+            <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">
+              Preparing Microsoft authentication...
             </p>
           </div>
         </div>
@@ -111,7 +118,7 @@ const MyApp: AppType = ({ Component, pageProps }) => {
 
   return (
     <MsalProvider instance={msalInstance}>
-      <div className={`${jetbrainsMono.variable} ${spaceGrotesk.variable} font-mono`}>
+      <div className={fontVars}>
         <TenantSessionSync />
         <Component {...pageProps} />
         <Analytics />

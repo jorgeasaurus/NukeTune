@@ -15,7 +15,7 @@ const navLinks = [
 ];
 
 const navLinkClass =
-  "rounded-md px-3 py-2 text-xs font-medium uppercase tracking-wider text-[var(--text-dim)] transition-colors hover:bg-white/5 hover:text-white";
+  "rounded-full px-3.5 py-1.5 text-sm font-medium text-[var(--text-dim)] transition-colors duration-150 hover:bg-white/10 hover:text-white";
 
 export function Navigation() {
   const isAuthenticated = useIsAuthenticated();
@@ -36,27 +36,28 @@ export function Navigation() {
 
   return (
     <>
-      <div className="fixed left-1/2 top-4 z-50 w-full max-w-4xl -translate-x-1/2 px-4">
+      <div className="fixed top-4 left-1/2 z-50 w-full max-w-4xl -translate-x-1/2 px-4">
         <nav
           aria-label="Main"
-          className="nav-console flex flex-wrap items-center justify-between rounded-xl px-4 py-3 sm:px-6">
+          className="nav-console flex flex-wrap items-center justify-between rounded-2xl px-4 py-2.5 sm:px-5 md:rounded-full"
+        >
           {/* Logo and Brand */}
           <Link
             href="/"
-            className="group flex items-center gap-3 transition-opacity hover:opacity-80"
+            className="group flex items-center gap-2.5 transition-opacity hover:opacity-90"
           >
             <Image
               src="/logo.png"
-              alt="NukeTune"
-              width={36}
-              height={36}
-              className="h-9 w-9 rounded-lg"
+              alt=""
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-full"
             />
-            <div className="hidden sm:block">
-              <span className="font-display text-lg font-bold tracking-tight text-white">
+            <div>
+              <span className="font-display text-base font-bold tracking-tight text-white">
                 NUKE
               </span>
-              <span className="font-display text-lg font-bold tracking-tight text-[var(--danger-red)]">
+              <span className="font-display text-base font-bold tracking-tight text-[var(--brand-amber)]">
                 TUNE
               </span>
             </div>
@@ -76,7 +77,7 @@ export function Navigation() {
             {isAuthenticated ? (
               <Link
                 href="/dashboard"
-                className="btn-danger rounded-lg px-4 py-2 text-xs"
+                className="btn-primary rounded-full px-4 py-2 text-xs sm:text-sm"
               >
                 Control Panel
               </Link>
@@ -86,7 +87,7 @@ export function Navigation() {
                   setSignInError(null);
                   setShowCloudSelector(true);
                 }}
-                className="btn-terminal flex items-center gap-2 rounded-lg px-4 py-2 text-xs"
+                className="rounded-full px-4 py-2 text-xs sm:text-sm"
               />
             )}
           </div>
