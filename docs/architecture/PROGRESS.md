@@ -1,0 +1,31 @@
+# Architecture Governance Progress & Task Pool
+
+- **Worktree**: `.worktrees/arch-governance`
+- **Branch**: `refactor/architecture-governance`
+- **Baseline commit**: `afe9d01` (`67/67` tests passing, `tsc` + `eslint` clean in worktree, `eslint` broken on main when untracked `video/` exists)
+
+## Optimization Task Pool
+
+| Batch | Focus | Status | Commit |
+| --- | --- | --- | --- |
+| 0 | Architecture map, ADRs, progress tracker, ESLint local/CI parity | Done | (this commit) |
+| 1 | SSOT for config (`env.js`), Global Commercial cloud endpoints, auth errors, Graph protocol | In Progress | — |
+| 2 | Intune domain unification (`categories.js`, `deletionRun.js`), break `lib <-> utils` cycle, download & object display/selection SSOT | Pending | — |
+| 3 | Zustand state machine normalization (`deletionPhase` SSOT, atomic transitions, delete dead actions/state) | Pending | — |
+| 4 | UI auth flow hook (`useSignInFlow`), auth component cohesion, unified `dangerLevel` tokens, modal a11y, CSS/doc cleanup | Pending | — |
+| 5 | Machine-enforceable architecture constraints (ESLint layer rules + `architecture-contracts.test.mjs`) | Pending | — |
+| 6 | Independent review, full verification (`test`, `check`, `format:check`, `build`), final audit | Pending | — |
+
+## Pending Confirmation (Requires Product / Major Architectural Decision)
+
+Items intentionally **not** changed unilaterally during refactoring:
+
+1. **Promote CSP from Report-Only to Enforced** (`next.config.js`): Requires live verification against an Entra ID tenant popup & silent iframe renewal flow.
+2. **Next.js App Router Migration**: Current Pages Router setup is small, clean, and fully working; migrating to App Router is a breaking architectural shift with no current product driver.
+3. **Removing `CloudEnvironmentSelector` modal**: Explicitly preserved per `tasks/lessons.md` ("Preserve established interaction patterns when narrowing supported options; remove unsupported choices without redesigning the surrounding control unless requested.").
+4. **Graph API 429 / Retry-After Backoff**: Adding automatic retry/backoff in `graphClient.ts` changes runtime pacing/semantics of bulk deletion runs; track as a feature decision rather than a refactor.
+5. **Remotion `video/` subproject**: Gitignored marketing video project outside the NukeTune web app boundary.
+
+## Completed Rounds Log
+
+- **Batch 0**: Added `docs/architecture/ARCHITECTURE.md`, `PROGRESS.md`, and `ADR-0001`..`ADR-0004`; updated `eslint.config.js` to ignore `video/**` and `.worktrees/**` so local lint matches CI. Verified: `67/67` tests, `eslint`, `tsc`.
