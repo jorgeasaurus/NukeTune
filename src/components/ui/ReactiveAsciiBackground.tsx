@@ -213,6 +213,23 @@ export function ReactiveAsciiBackground() {
       scrollEnergy = Math.min(1, scrollEnergy + delta * 0.008);
     };
 
+    const drawStaticFrame = () => {
+      pointer.active = false;
+      pointer.energy = 0;
+      scrollEnergy = 0;
+      ripples = [];
+      drawFrame(0);
+    };
+
+    const onResize = () => {
+      resize();
+      if (reducedMotion) {
+        drawStaticFrame();
+      } else if (!document.hidden) {
+        drawFrame(performance.now());
+      }
+    };
+
     const onVisibilityChange = () => {
       if (document.hidden) {
         window.cancelAnimationFrame(rafId);
@@ -223,13 +240,18 @@ export function ReactiveAsciiBackground() {
 
     const onMotionChange = (e: MediaQueryListEvent) => {
       reducedMotion = e.matches;
-      start();
+      if (reducedMotion) {
+        window.cancelAnimationFrame(rafId);
+        drawStaticFrame();
+      } else {
+        start();
+      }
     };
 
     resize();
     start();
 
-    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     document.addEventListener("pointerleave", onPointerLeave, {
@@ -241,7 +263,7 @@ export function ReactiveAsciiBackground() {
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("pointerleave", onPointerLeave);
