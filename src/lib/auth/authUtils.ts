@@ -1,5 +1,9 @@
 import type { AccountInfo } from "@azure/msal-browser";
-import { msalInstance, loginRequest } from "~/lib/msal";
+import {
+  clearUnsupportedAccount,
+  msalInstance,
+  loginRequest,
+} from "~/lib/msal";
 import {
   COMMERCIAL_COMMON_AUTHORITY,
   isCommercialAuthorityEnvironment,
@@ -13,11 +17,7 @@ export async function signIn(): Promise<AccountInfo> {
 
   if (response.account) {
     if (!isCommercialAuthorityEnvironment(response.account.environment)) {
-      try {
-        await msalInstance.clearCache({ account: response.account });
-      } catch (error) {
-        console.error("Failed to clear an unsupported cloud account", error);
-      }
+      await clearUnsupportedAccount(response.account);
       throw new Error(
         "Sign in failed: NukeTune supports Global Commercial tenants only",
       );

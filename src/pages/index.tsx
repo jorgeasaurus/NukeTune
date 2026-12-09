@@ -7,10 +7,8 @@ import { SignInButton, CloudEnvironmentSelector } from "~/components/auth";
 import { GradientBackground } from "~/components/ui/GradientBackground";
 import { Navigation } from "~/components/ui/Navigation";
 import { PageTitle } from "~/components/ui/PageMeta";
-import {
-  SignInErrorAlert,
-  getSignInErrorMessage,
-} from "~/components/ui/SignInErrorAlert";
+import { SignInErrorAlert } from "~/components/ui/SignInErrorAlert";
+import { getSignInErrorMessage } from "~/lib/auth/authErrors";
 import { signIn } from "~/lib/auth/authUtils";
 import { INTUNE_CATEGORIES } from "~/lib/intune/categories";
 

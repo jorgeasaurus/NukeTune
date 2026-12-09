@@ -1,18 +1,18 @@
 import { type Configuration, LogLevel } from "@azure/msal-browser";
+import { env } from "~/env";
 import {
   COMMERCIAL_COMMON_AUTHORITY,
-  COMMERCIAL_GRAPH_BASE_URL,
   resolveRedirectUri,
 } from "./commercialCloud";
 
 const redirectUri = resolveRedirectUri(
   typeof window !== "undefined" ? window.location.origin : undefined,
-  process.env.NEXT_PUBLIC_MSAL_REDIRECT_URI,
+  env.NEXT_PUBLIC_MSAL_REDIRECT_URI,
 );
 
 export const msalConfig: Configuration = {
   auth: {
-    clientId: process.env.NEXT_PUBLIC_MSAL_CLIENT_ID ?? "",
+    clientId: env.NEXT_PUBLIC_MSAL_CLIENT_ID ?? "",
     authority: COMMERCIAL_COMMON_AUTHORITY,
     redirectUri,
     postLogoutRedirectUri: redirectUri,
@@ -52,8 +52,4 @@ export const loginRequest = {
     "DeviceManagementRBAC.ReadWrite.All",
     "Group.ReadWrite.All",
   ],
-};
-
-export const graphScopes = {
-  default: [`${COMMERCIAL_GRAPH_BASE_URL}/.default`],
 };

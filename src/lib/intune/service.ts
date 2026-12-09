@@ -1,4 +1,5 @@
-import { graphGetAllPages, graphDelete, parseGraphError } from "../graph/graphClient";
+import { graphGetAllPages, graphDelete } from "../graph/graphClient";
+import { formatGraphError, isGraphNotFoundError } from "../graph/graphProtocol";
 import { getProtectionReason } from "./protection";
 import { buildListEndpoint } from "./endpoints";
 import type { IntuneObject, IntuneCategory, DeletionLogEntry } from "~/types/intune";
@@ -24,16 +25,12 @@ export async function fetchCategoryObjects(
   });
 }
 
-function isNotFound(error: unknown): boolean {
-  return parseGraphError(error).statusCode === 404;
-}
-
 async function deleteIgnoringNotFound(endpoint: string, useBeta: boolean): Promise<"deleted" | "not-found"> {
   try {
     await graphDelete(endpoint, useBeta);
     return "deleted";
   } catch (error) {
-    if (isNotFound(error)) return "not-found";
+    if (isGraphNotFoundError(error)) return "not-found";
     throw error;
   }
 }
@@ -62,7 +59,7 @@ export async function deleteObject(
     try {
       await deleteObjectAssignments(category, objectId);
     } catch (error) {
-      if (isNotFound(error)) return "not-found";
+      if (isGraphNotFoundError(error)) return "not-found";
       throw error;
     }
   }
@@ -75,13 +72,6 @@ export interface DeletionOptions {
   isPaused?: () => boolean;
   /** Run the whole pipeline but replace the Graph delete with a no-op. */
   dryRun?: boolean;
-}
-
-function formatGraphError(error: unknown): string {
-  const graphError = parseGraphError(error);
-  return graphError.code && graphError.code !== "UnknownError"
-    ? `${graphError.code}: ${graphError.message}`
-    : graphError.message;
 }
 
 export async function deleteCategoryObjects(

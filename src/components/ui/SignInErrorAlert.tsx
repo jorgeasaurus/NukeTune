@@ -1,31 +1,3 @@
-import { AuthError } from "@azure/msal-browser";
-
-// The user closing the popup is not an error worth reporting back to them.
-const CANCELLED_CODES = new Set(["user_cancelled", "user_canceled"]);
-
-/**
- * Turns an error thrown by `signIn()` into a message for the user, or `null`
- * when the user simply cancelled.
- */
-export function getSignInErrorMessage(error: unknown): string | null {
-  if (error instanceof AuthError) {
-    if (CANCELLED_CODES.has(error.errorCode)) return null;
-    switch (error.errorCode) {
-      case "popup_window_error":
-      case "empty_window_error":
-        return "The sign-in popup was blocked. Allow popups for this site and try again.";
-      case "interaction_in_progress":
-        return "A sign-in is already in progress. Finish or close it, then try again.";
-      default:
-        return "Sign in failed. Please try again.";
-    }
-  }
-  // signIn() throws plain Errors with user-facing text, e.g. the
-  // Global Commercial-only rejection.
-  if (error instanceof Error && error.message) return error.message;
-  return "Sign in failed. Please try again.";
-}
-
 interface SignInErrorAlertProps {
   message: string;
   onDismiss: () => void;

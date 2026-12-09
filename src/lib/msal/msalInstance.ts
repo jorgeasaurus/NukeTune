@@ -10,7 +10,9 @@ import { isCommercialAuthorityEnvironment } from "./commercialCloud";
 
 export const msalInstance = new PublicClientApplication(msalConfig);
 
-async function clearUnsupportedAccount(account: AccountInfo): Promise<void> {
+export async function clearUnsupportedAccount(
+  account: AccountInfo,
+): Promise<void> {
   try {
     await msalInstance.clearCache({ account });
   } catch (error) {

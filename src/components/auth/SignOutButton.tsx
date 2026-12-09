@@ -1,23 +1,10 @@
 import { useState } from "react";
 import { useMsal } from "@azure/msal-react";
+import { getSignOutErrorMessage } from "~/lib/auth/authErrors";
 import { resetTenantSession } from "~/store";
 
 interface SignOutButtonProps {
   className?: string;
-}
-
-function describeSignOutError(error: unknown): string | null {
-  const code =
-    error && typeof error === "object" && "errorCode" in error
-      ? String((error as { errorCode?: unknown }).errorCode)
-      : "";
-  if (code === "user_cancelled") return null;
-  if (code === "popup_window_error" || code === "empty_window_error") {
-    return "Sign-out popup was blocked. Allow popups for this site and try again.";
-  }
-  return error instanceof Error && error.message
-    ? `Sign-out failed: ${error.message}`
-    : "Sign-out failed. Try again.";
 }
 
 export function SignOutButton({ className }: SignOutButtonProps) {
@@ -38,7 +25,7 @@ export function SignOutButton({ className }: SignOutButtonProps) {
       resetTenantSession();
     } catch (err) {
       console.error("Sign-out failed", err);
-      setError(describeSignOutError(err));
+      setError(getSignOutErrorMessage(err));
     } finally {
       setPending(false);
     }

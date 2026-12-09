@@ -3,11 +3,13 @@
  * for Docker builds.
  */
 import "./src/env.js";
+import {
+  COMMERCIAL_AUTHORITY_ORIGIN,
+  COMMERCIAL_GRAPH_BASE_URL,
+} from "./src/lib/msal/commercialCloud.js";
 
 const isDev = process.env.NODE_ENV === "development";
 
-const MICROSOFT_LOGIN = "https://login.microsoftonline.com";
-const MICROSOFT_GRAPH = "https://graph.microsoft.com";
 // Vercel Analytics serves its script from /_vercel/insights on the deployed
 // origin; the debug script and legacy vitals endpoint live on these hosts.
 const VERCEL_ANALYTICS = [
@@ -30,10 +32,10 @@ const contentSecurityPolicy = [
   // next/font self-hosts font files under /_next/static/media.
   "font-src 'self'",
   "img-src 'self' data: blob:",
-  `connect-src 'self' ${MICROSOFT_LOGIN} ${MICROSOFT_GRAPH} ${VERCEL_ANALYTICS.join(" ")}`,
+  `connect-src 'self' ${COMMERCIAL_AUTHORITY_ORIGIN} ${COMMERCIAL_GRAPH_BASE_URL} ${VERCEL_ANALYTICS.join(" ")}`,
   // MSAL silent token renewal uses a hidden iframe to the login host that
   // redirects back to this origin.
-  `frame-src 'self' ${MICROSOFT_LOGIN}`,
+  `frame-src 'self' ${COMMERCIAL_AUTHORITY_ORIGIN}`,
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",

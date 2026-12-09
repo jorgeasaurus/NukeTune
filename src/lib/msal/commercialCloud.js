@@ -2,12 +2,31 @@ export const COMMERCIAL_AUTHORITY_ORIGIN = "https://login.microsoftonline.com";
 export const COMMERCIAL_COMMON_AUTHORITY = `${COMMERCIAL_AUTHORITY_ORIGIN}/common`;
 export const COMMERCIAL_GRAPH_BASE_URL = "https://graph.microsoft.com";
 
+const TENANT_ID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 const COMMERCIAL_AUTHORITY_ALIASES = new Set([
   "login.microsoftonline.com",
   "login.windows.net",
   "login.microsoft.com",
   "sts.windows.net",
 ]);
+
+/**
+ * Builds a tenant-pinned Global Commercial authority when `tenantId` is a
+ * well-formed GUID. Interactive token requests take their tenant from the
+ * authority rather than the account, so pinning prevents /common from routing
+ * a resource-tenant session back to the user's home tenant.
+ *
+ * @param {string | null | undefined} tenantId
+ * @returns {string | undefined}
+ */
+export function getTenantAuthority(tenantId) {
+  if (typeof tenantId !== "string") return undefined;
+  const trimmed = tenantId.trim();
+  return TENANT_ID_PATTERN.test(trimmed)
+    ? `${COMMERCIAL_AUTHORITY_ORIGIN}/${trimmed}`
+    : undefined;
+}
 
 /**
  * @param {unknown} environment

@@ -4,8 +4,9 @@ import { useIsAuthenticated } from "@azure/msal-react";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { SignInButton, CloudEnvironmentSelector } from "~/components/auth";
+import { getSignInErrorMessage } from "~/lib/auth/authErrors";
 import { signIn } from "~/lib/auth/authUtils";
-import { SignInErrorAlert, getSignInErrorMessage } from "./SignInErrorAlert";
+import { SignInErrorAlert } from "./SignInErrorAlert";
 
 const navLinks = [
   { href: "/#features", label: "Features" },
