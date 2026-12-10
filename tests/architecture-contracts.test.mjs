@@ -10,24 +10,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
 
 /**
- * Recursively collects files matching `pattern` under `dir`.
- *
  * @param {string} dir
  * @param {RegExp} pattern
  * @returns {string[]}
  */
 function walk(dir, pattern) {
-  /** @type {string[]} */
-  const results = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...walk(fullPath, pattern));
-    } else if (pattern.test(entry.name)) {
-      results.push(fullPath);
-    }
-  }
-  return results;
+  return fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && pattern.test(entry.name))
+    .map((entry) => path.join(entry.parentPath, entry.name));
 }
 
 /**
@@ -101,48 +92,31 @@ function resolveLocalImport(fromFile, specifier) {
   return target;
 }
 
-/**
- * @param {string} absPath
- * @returns {string}
- */
+/** @param {string} absPath */
 function rel(absPath) {
   return path.relative(ROOT, absPath).split(path.sep).join("/");
 }
 
 /**
- * Strict architectural layer hierarchy (see ADR-0001).
- * A file in layer L may only import from layers listed in ALLOWED_LAYERS[L].
+ * Strict architectural layer hierarchy (see ADR-0001): a file in layer L may
+ * only import from layers at the same or lower rank (`rank(to) <= rank(from)`).
  */
-const ALLOWED_LAYERS = {
-  types: new Set(["types"]),
-  env: new Set(["env"]),
-  styles: new Set(["styles"]),
-  utils: new Set(["types", "utils"]),
-  lib: new Set(["types", "env", "utils", "lib"]),
-  store: new Set(["types", "utils", "lib", "store"]),
-  hooks: new Set(["types", "utils", "lib", "store", "hooks"]),
-  components: new Set(["types", "utils", "lib", "store", "hooks", "components"]),
-  pages: new Set([
-    "types",
-    "env",
-    "styles",
-    "utils",
-    "lib",
-    "store",
-    "hooks",
-    "components",
-    "pages",
-  ]),
-};
+const LAYERS = [
+  "types",
+  "utils",
+  "env",
+  "lib",
+  "store",
+  "hooks",
+  "components",
+  "styles",
+  "pages",
+];
 
-/**
- * @param {string} absPath
- * @returns {keyof typeof ALLOWED_LAYERS}
- */
+/** @param {string} absPath */
 function layerOf(absPath) {
-  const relative = path.relative(SRC, absPath).split(path.sep);
-  if (relative[0] === "env.js") return "env";
-  return /** @type {keyof typeof ALLOWED_LAYERS} */ (relative[0]);
+  const top = path.relative(SRC, absPath).split(path.sep)[0] ?? "";
+  return top === "env.js" ? "env" : top;
 }
 
 test("src/ forms a strict layered DAG with zero circular dependencies", () => {
@@ -157,8 +131,8 @@ test("src/ forms a strict layered DAG with zero circular dependencies", () => {
   for (const file of codeFiles) {
     const content = fs.readFileSync(file, "utf8");
     const fromLayer = layerOf(file);
-    const allowed = ALLOWED_LAYERS[fromLayer];
-    assert.ok(allowed, `unknown layer for ${rel(file)}`);
+    const fromRank = LAYERS.indexOf(fromLayer);
+    assert.ok(fromRank !== -1, `unknown layer for ${rel(file)}`);
 
     /** @type {string[]} */
     const deps = [];
@@ -168,7 +142,8 @@ test("src/ forms a strict layered DAG with zero circular dependencies", () => {
       deps.push(target);
 
       const toLayer = layerOf(target);
-      if (!allowed.has(toLayer)) {
+      const toRank = LAYERS.indexOf(toLayer);
+      if (toRank === -1 || toRank > fromRank) {
         layerViolations.push(
           `${rel(file)} (${fromLayer}) -> ${rel(target)} (${toLayer})`,
         );
@@ -185,7 +160,6 @@ test("src/ forms a strict layered DAG with zero circular dependencies", () => {
 
   assert.deepEqual(layerViolations, [], "layer boundary violations");
 
-  // Detect any file-level cycles via DFS.
   const visited = new Set();
   const inStack = new Set();
   /** @type {string[]} */

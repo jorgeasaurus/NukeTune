@@ -20,7 +20,7 @@ export function CategoryCard({ categoryState, onToggle }: CategoryCardProps) {
   // toggles the category; the checkbox's name is just the category name.
   return (
     <label
-      className={`block ${selected && !isDisabled ? styles.cardSelected : styles.card} ${
+      className={`block ${styles.card} ${selected && !isDisabled ? "selected" : ""} ${
         isDisabled ? "cursor-not-allowed opacity-55" : "cursor-pointer"
       }`}
     >

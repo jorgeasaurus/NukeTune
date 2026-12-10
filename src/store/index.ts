@@ -6,9 +6,11 @@ import type {
   DeletionLogEntry,
   IntuneObject,
 } from "~/types/intune";
+import { isSelectableCategory } from "~/lib/intune/categories";
 import {
-  toggleObjectSelection as toggleSelection,
   isSelectedForDeletion,
+  selectAllSelectable,
+  toggleObjectSelection as toggleSelection,
   type ObjectSelectionTarget,
 } from "~/utils/objectSelection";
 import {
@@ -20,18 +22,10 @@ import {
   applySelectOnlyObjects,
   applyTargetsSelection,
   beginDeletionRunState,
-  closePreviewState,
-  completeCategoryLoadState,
-  completeDeletionRunState,
   createInitialWorkflowState,
-  failCategoryLoadState,
   finishDryRunState,
-  openPreviewState,
   resetTenantSessionState,
   resetWorkflowState,
-  selectAllSelectableCategories,
-  setCategoriesSelection,
-  toggleCategorySelection,
   type DeletionPhase,
   type TenantStatus,
 } from "./stateTransitions";
@@ -76,10 +70,6 @@ interface NukeTuneState {
     targets: ObjectSelectionTarget[],
     selected: boolean,
   ) => void;
-  /**
-   * Select exactly `targets` within the given categories and deselect every
-   * other object in them.
-   */
   selectOnlyObjects: (
     categoryIds: string[],
     targets: ObjectSelectionTarget[],
@@ -89,7 +79,6 @@ interface NukeTuneState {
     options?: { dryRun?: boolean; clearLog?: boolean },
   ) => void;
   completeDeletionRun: () => void;
-  /** Leave a finished dry run and return to the unchanged preview. */
   finishDryRun: () => void;
   recordDeletionResult: (entry: DeletionLogEntry) => void;
   openPreview: () => void;
@@ -103,7 +92,6 @@ interface NukeTuneState {
 export const useNukeTuneStore = create<NukeTuneState>()(
   devtools(
     (set) => ({
-      // Initial state
       tenantId: null,
       tenantName: null,
       tenantDomain: null,
@@ -111,26 +99,34 @@ export const useNukeTuneStore = create<NukeTuneState>()(
       ...createInitialWorkflowState(),
       sessionEpoch: 0,
 
-      // Actions
       setTenantInfo: (info) => set(info),
 
       toggleCategory: (categoryId) =>
         set((state) => ({
-          categories: toggleCategorySelection(state.categories, categoryId),
-        })),
-
-      setCategoriesSelected: (categoryIds, selected) =>
-        set((state) => ({
-          categories: setCategoriesSelection(
-            state.categories,
-            categoryIds,
-            selected,
+          categories: state.categories.map((cat) =>
+            cat.category.id === categoryId && isSelectableCategory(cat)
+              ? { ...cat, selected: !cat.selected }
+              : cat,
           ),
         })),
 
+      setCategoriesSelected: (categoryIds, selected) => {
+        const idSet = new Set(categoryIds);
+        set((state) => ({
+          categories: state.categories.map((cat) =>
+            idSet.has(cat.category.id) && isSelectableCategory(cat)
+              ? { ...cat, selected }
+              : cat,
+          ),
+        }));
+      },
+
       selectAllCategories: () =>
         set((state) => ({
-          categories: selectAllSelectableCategories(state.categories),
+          categories: state.categories.map((cat) => ({
+            ...cat,
+            selected: isSelectableCategory(cat),
+          })),
         })),
 
       deselectAllCategories: () =>
@@ -150,19 +146,25 @@ export const useNukeTuneStore = create<NukeTuneState>()(
 
       completeCategoryLoad: (categoryId, objects) =>
         set((state) => ({
-          categories: completeCategoryLoadState(
-            state.categories,
-            categoryId,
-            objects,
+          categories: state.categories.map((cat) =>
+            cat.category.id === categoryId
+              ? {
+                  ...cat,
+                  objects: selectAllSelectable(objects),
+                  loaded: true,
+                  loading: false,
+                  error: null,
+                }
+              : cat,
           ),
         })),
 
       failCategoryLoad: (categoryId, error) =>
         set((state) => ({
-          categories: failCategoryLoadState(
-            state.categories,
-            categoryId,
-            error,
+          categories: state.categories.map((cat) =>
+            cat.category.id === categoryId
+              ? { ...cat, error, loading: false }
+              : cat,
           ),
         })),
 
@@ -197,7 +199,11 @@ export const useNukeTuneStore = create<NukeTuneState>()(
         set((state) => beginDeletionRunState(state, plan, options)),
 
       completeDeletionRun: () =>
-        set((state) => completeDeletionRunState(state.deletionPhase)),
+        set((state) =>
+          state.deletionPhase === "deleting"
+            ? { deletionPhase: "complete" }
+            : {},
+        ),
 
       finishDryRun: () => set((state) => finishDryRunState(state)),
 
@@ -210,10 +216,16 @@ export const useNukeTuneStore = create<NukeTuneState>()(
         })),
 
       openPreview: () =>
-        set((state) => openPreviewState(state.deletionPhase)),
+        set((state) =>
+          state.deletionPhase === "idle" || state.deletionPhase === "preview"
+            ? { deletionPhase: "preview" }
+            : {},
+        ),
 
       closePreview: () =>
-        set((state) => closePreviewState(state.deletionPhase)),
+        set((state) =>
+          state.deletionPhase === "preview" ? { deletionPhase: "idle" } : {},
+        ),
 
       pauseDeletion: () => set({ isPaused: true }),
 
@@ -236,7 +248,6 @@ export function resetTenantSession() {
   useNukeTuneStore.setState((current) => resetTenantSessionState(current));
 }
 
-// Selectors - use useShallow for array/object returns to prevent infinite re-renders
 export const useSelectedCategories = () =>
   useNukeTuneStore(
     useShallow((state) => state.categories.filter((cat) => cat.selected)),

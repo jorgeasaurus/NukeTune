@@ -10,7 +10,7 @@ import {
   type DeletionPlanMode,
 } from "~/lib/intune/deletionRun";
 import { exportLogToCsv } from "~/utils/csv";
-import { downloadCsv, downloadJson } from "~/utils/download";
+import { downloadFile } from "~/utils/download";
 import {
   buildExportFilename,
   buildInventory,
@@ -131,7 +131,7 @@ export function useIntune() {
         new Date(),
         "csv",
       );
-      downloadCsv(csv, filename);
+      downloadFile(csv, filename, "text/csv;charset=utf-8;");
     },
     [],
   );
@@ -148,14 +148,19 @@ export function useIntune() {
       const now = new Date();
       const filename = buildExportFilename("inventory", tenant, now, format);
       if (format === "json") {
-        downloadJson(
+        downloadFile(
           inventoryToJson(
             buildInventory({ categories, tenant, exportedAt: now }),
           ),
           filename,
+          "application/json;charset=utf-8;",
         );
       } else {
-        downloadCsv(inventoryToCsv(categories), filename);
+        downloadFile(
+          inventoryToCsv(categories),
+          filename,
+          "text/csv;charset=utf-8;",
+        );
       }
     },
     [],

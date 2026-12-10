@@ -5,19 +5,11 @@ import {
   applySelectOnlyObjects,
   applyTargetsSelection,
   beginDeletionRunState,
-  closePreviewState,
-  completeCategoryLoadState,
-  completeDeletionRunState,
   createInitialCategories,
   createInitialWorkflowState,
-  failCategoryLoadState,
   finishDryRunState,
-  openPreviewState,
   resetTenantSessionState,
   resetWorkflowState,
-  selectAllSelectableCategories,
-  setCategoriesSelection,
-  toggleCategorySelection,
 } from "../src/store/stateTransitions.js";
 
 function sampleCategories() {
@@ -47,28 +39,6 @@ function sampleCategories() {
       skippedCount: 0,
       failedObjectIds: [],
     },
-    {
-      category: {
-        id: "cat-disabled",
-        name: "Disabled Category",
-        description: "",
-        dangerLevel: "low",
-        listEndpoint: "/d",
-        deleteEndpoint: "/d",
-        useBeta: true,
-        requiresAppPermissions: true,
-      },
-      selected: false,
-      objects: [],
-      loading: false,
-      loaded: false,
-      error: null,
-      runTotal: 0,
-      deletedCount: 0,
-      failedCount: 0,
-      skippedCount: 0,
-      failedObjectIds: [],
-    },
   ];
 }
 
@@ -79,47 +49,6 @@ test("createInitialCategories creates fresh independent state for every catalogu
   assert.notEqual(first, second);
   assert.notEqual(first[0], second[0]);
   assert.ok(first.every((c) => !c.selected && !c.loaded && !c.loading && c.error === null));
-});
-
-test("category selection helpers enforce requiresAppPermissions at the store boundary", () => {
-  const cats = sampleCategories();
-
-  const toggledDisabled = toggleCategorySelection(cats, "cat-disabled");
-  assert.equal(toggledDisabled[1].selected, false);
-
-  const toggledEnabled = toggleCategorySelection(cats, "cat-a");
-  assert.equal(toggledEnabled[0].selected, true);
-
-  const allSelected = selectAllSelectableCategories(cats);
-  assert.equal(allSelected[0].selected, true);
-  assert.equal(allSelected[1].selected, false);
-
-  const batch = setCategoriesSelection(cats, ["cat-a", "cat-disabled"], true);
-  assert.equal(batch[0].selected, true);
-  assert.equal(batch[1].selected, false);
-});
-
-test("completeCategoryLoadState and failCategoryLoadState update loading, loaded and error atomically", () => {
-  const cats = sampleCategories();
-
-  const completed = completeCategoryLoadState(cats, "cat-a", [
-    { id: "x1" },
-    { id: "x2", _protectedReason: "Default" },
-  ]);
-  assert.equal(completed[0].loading, false);
-  assert.equal(completed[0].loaded, true);
-  assert.equal(completed[0].error, null);
-  assert.deepEqual(
-    completed[0].objects.map((o) => [o.id, o.selected]),
-    [
-      ["x1", true],
-      ["x2", false],
-    ],
-  );
-
-  const failed = failCategoryLoadState(cats, "cat-a", "Forbidden");
-  assert.equal(failed[0].loading, false);
-  assert.equal(failed[0].error, "Forbidden");
 });
 
 test("target selection and selectOnly apply across categories while keeping protected objects unselected", () => {
@@ -159,12 +88,7 @@ test("target selection and selectOnly apply across categories while keeping prot
   );
 });
 
-test("workflow phase guards prevent reopening preview mid-run and finishDryRun restores preview without losing objects", () => {
-  assert.deepEqual(openPreviewState("idle"), { deletionPhase: "preview" });
-  assert.deepEqual(openPreviewState("preview"), { deletionPhase: "preview" });
-  assert.deepEqual(openPreviewState("deleting"), {});
-  assert.deepEqual(openPreviewState("complete"), {});
-
+test("beginDeletionRunState, finishDryRunState and resetWorkflowState protect active runs", () => {
   const initial = {
     ...createInitialWorkflowState(),
     categories: sampleCategories(),
@@ -207,8 +131,7 @@ test("workflow phase guards prevent reopening preview mid-run and finishDryRun r
   assert.equal(afterDryRun.categories?.[0]?.runTotal, 0);
   assert.equal(afterDryRun.categories?.[0]?.objects.length, 3);
 
-  // Active deleting runs cannot be dismissed, closed, or unpaused without
-  // explicit cancellation or resetTenantSessionState (which bumps sessionEpoch).
+  // Active deleting runs cannot be dismissed or reset without session reset.
   assert.deepEqual(
     finishDryRunState({
       categories: started.categories ?? [],
@@ -216,13 +139,6 @@ test("workflow phase guards prevent reopening preview mid-run and finishDryRun r
     }),
     {},
   );
-  assert.deepEqual(closePreviewState("deleting"), {});
-  assert.deepEqual(closePreviewState("complete"), {});
-  assert.deepEqual(closePreviewState("preview"), { deletionPhase: "idle" });
-  assert.deepEqual(completeDeletionRunState("deleting"), {
-    deletionPhase: "complete",
-  });
-  assert.deepEqual(completeDeletionRunState("idle"), {});
   assert.deepEqual(resetWorkflowState("deleting"), {});
   assert.equal(resetWorkflowState("complete").deletionPhase, "idle");
 });

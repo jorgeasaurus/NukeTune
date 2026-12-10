@@ -24,7 +24,7 @@ export default function Home() {
     cancelSignIn,
     confirmSignIn,
     dismissError,
-  } = useSignInFlow<SignInOrigin>();
+  } = useSignInFlow();
 
   const renderSignInError = (origin: SignInOrigin) =>
     signInError && signInOrigin === origin ? (

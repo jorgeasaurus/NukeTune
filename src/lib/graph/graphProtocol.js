@@ -7,8 +7,6 @@ import { COMMERCIAL_GRAPH_BASE_URL } from "../msal/commercialCloud.js";
  */
 
 /**
- * Builds an absolute Global Commercial Graph URL for a relative endpoint path.
- *
  * @param {string} endpoint
  * @param {boolean} [useBeta=true]
  * @returns {string}
@@ -20,52 +18,44 @@ export function buildGraphUrl(endpoint, useBeta = true) {
 }
 
 /**
- * Normalizes any thrown error (Graph SDK error, JSON body error, or generic
- * Error/unknown) into a structured `GraphError`.
- *
  * @param {unknown} error
  * @returns {GraphError}
  */
 export function parseGraphError(error) {
-  if (error && typeof error === "object") {
-    const err = /** @type {Record<string, unknown>} */ (error);
+  const err =
+    error && typeof error === "object"
+      ? /** @type {Record<string, unknown>} */ (error)
+      : null;
+  const statusCode = typeof err?.statusCode === "number" ? err.statusCode : 500;
 
-    if (typeof err.statusCode === "number" && typeof err.code === "string") {
-      return {
-        statusCode: err.statusCode,
-        code: err.code,
-        message:
-          typeof err.message === "string" && err.message
-            ? err.message
-            : "Unknown error",
-        requestId: typeof err.requestId === "string" ? err.requestId : undefined,
-      };
-    }
-
-    if (typeof err.body === "string" && err.body) {
-      try {
-        const body = /** @type {{ error?: { code?: string; message?: string } }} */ (
-          JSON.parse(err.body)
-        );
-        if (body.error) {
-          return {
-            statusCode: typeof err.statusCode === "number" ? err.statusCode : 500,
-            code: body.error.code ?? "UnknownError",
-            message: body.error.message ?? "Unknown error",
-          };
-        }
-      } catch {
-        // Ignore unparseable error bodies and fall back below.
-      }
-    }
+  if (err && typeof err.statusCode === "number" && typeof err.code === "string") {
+    return {
+      statusCode: err.statusCode,
+      code: err.code,
+      message:
+        typeof err.message === "string" && err.message
+          ? err.message
+          : "Unknown error",
+      requestId: typeof err.requestId === "string" ? err.requestId : undefined,
+    };
   }
 
-  const statusCode =
-    error &&
-    typeof error === "object" &&
-    typeof /** @type {{ statusCode?: unknown }} */ (error).statusCode === "number"
-      ? /** @type {{ statusCode: number }} */ (error).statusCode
-      : 500;
+  if (err && typeof err.body === "string" && err.body) {
+    try {
+      const body = /** @type {{ error?: { code?: string; message?: string } }} */ (
+        JSON.parse(err.body)
+      );
+      if (body.error) {
+        return {
+          statusCode,
+          code: body.error.code ?? "UnknownError",
+          message: body.error.message ?? "Unknown error",
+        };
+      }
+    } catch {
+      // Ignore unparseable error bodies and fall back below.
+    }
+  }
 
   return {
     statusCode,
@@ -75,8 +65,6 @@ export function parseGraphError(error) {
 }
 
 /**
- * Formats a Graph error into a concise single-line log/UI string.
- *
  * @param {unknown} error
  * @returns {string}
  */

@@ -1,7 +1,5 @@
-/**
- * Browser file-download helpers for CSV and JSON exports.
- */
-function downloadFile(
+/** Triggers a browser download for a generated text/JSON/CSV payload. */
+export function downloadFile(
   content: string,
   filename: string,
   mimeType: string,
@@ -12,12 +10,4 @@ function downloadFile(
   link.download = filename;
   link.click();
   URL.revokeObjectURL(link.href);
-}
-
-export function downloadCsv(content: string, filename: string): void {
-  downloadFile(content, filename, "text/csv;charset=utf-8;");
-}
-
-export function downloadJson(content: string, filename: string): void {
-  downloadFile(content, filename, "application/json;charset=utf-8;");
 }

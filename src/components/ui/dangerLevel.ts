@@ -1,24 +1,10 @@
 import type { DangerLevel } from "~/types/intune";
 
-export interface DangerLevelStyle {
-  label: string;
-  rank: string;
-  glyph: string;
-  text: string;
-  dot: string;
-  rule: string;
-  bar: string;
-  badge: string;
-  card: string;
-  cardSelected: string;
-  checkbox: string;
-}
-
 /**
  * Single source of truth for risk-tier visual presentation across category
  * cards, severity section headers, and the deletion preview table.
  */
-export const DANGER_LEVEL_STYLES: Record<DangerLevel, DangerLevelStyle> = {
+export const DANGER_LEVEL_STYLES = {
   low: {
     label: "Low",
     rank: "P1",
@@ -29,7 +15,6 @@ export const DANGER_LEVEL_STYLES: Record<DangerLevel, DangerLevelStyle> = {
     bar: "bg-[#4ade80]",
     badge: "badge badge-low",
     card: "card-category card-category-low",
-    cardSelected: "card-category card-category-low selected",
     checkbox: "checkbox-terminal",
   },
   medium: {
@@ -42,7 +27,6 @@ export const DANGER_LEVEL_STYLES: Record<DangerLevel, DangerLevelStyle> = {
     bar: "bg-[#facc15]",
     badge: "badge badge-medium",
     card: "card-category card-category-medium",
-    cardSelected: "card-category card-category-medium selected",
     checkbox: "checkbox-terminal checkbox-warning",
   },
   high: {
@@ -55,7 +39,6 @@ export const DANGER_LEVEL_STYLES: Record<DangerLevel, DangerLevelStyle> = {
     bar: "bg-[#fb923c]",
     badge: "badge badge-high",
     card: "card-category card-category-high",
-    cardSelected: "card-category card-category-high selected",
     checkbox: "checkbox-terminal checkbox-orange",
   },
   critical: {
@@ -68,7 +51,6 @@ export const DANGER_LEVEL_STYLES: Record<DangerLevel, DangerLevelStyle> = {
     bar: "bg-[#f87171]",
     badge: "badge badge-critical",
     card: "card-category card-category-critical",
-    cardSelected: "card-category card-category-critical selected",
     checkbox: "checkbox-terminal checkbox-danger",
   },
-};
+} as const satisfies Record<DangerLevel, Record<string, string>>;
