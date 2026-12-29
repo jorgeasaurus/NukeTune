@@ -1,15 +1,19 @@
 import { graphGetAllPages, graphDelete } from "../graph/graphClient";
-import { formatGraphError, isGraphNotFoundError } from "../graph/graphProtocol";
+import { formatGraphError } from "../graph/graphProtocol";
 import { getProtectionReason } from "./protection";
 import { buildListEndpoint } from "./endpoints";
 import type { IntuneObject, IntuneCategory, DeletionLogEntry } from "~/types/intune";
-import { runCategoryDeletion } from "./deletionPipeline";
+import {
+  deleteObjectWithDeps,
+  runCategoryDeletion,
+  type DeleteObjectOptions,
+} from "./deletionPipeline";
 
 export async function fetchCategoryObjects(
   category: IntuneCategory
 ): Promise<IntuneObject[]> {
   const objects = await graphGetAllPages<IntuneObject>(
-    buildListEndpoint(category.listEndpoint, category.filter),
+    buildListEndpoint(category.listEndpoint, category.filter, category.select),
     category.useBeta
   );
 
@@ -24,27 +28,6 @@ export async function fetchCategoryObjects(
   });
 }
 
-async function deleteIgnoringNotFound(endpoint: string, useBeta: boolean): Promise<"deleted" | "not-found"> {
-  try {
-    await graphDelete(endpoint, useBeta);
-    return "deleted";
-  } catch (error) {
-    if (isGraphNotFoundError(error)) return "not-found";
-    throw error;
-  }
-}
-
-async function deleteObjectAssignments(
-  category: IntuneCategory,
-  objectId: string
-): Promise<void> {
-  const base = `${category.deleteEndpoint}/${objectId}/assignments`;
-  const assignments = await graphGetAllPages<IntuneObject>(base, category.useBeta);
-  for (const assignment of assignments) {
-    await deleteIgnoringNotFound(`${base}/${assignment.id}`, category.useBeta);
-  }
-}
-
 /**
  * Deletes one object (and its assignments first, when the category needs it).
  * A 404 means the object is already gone and is reported as "not-found"
@@ -52,17 +35,15 @@ async function deleteObjectAssignments(
  */
 export async function deleteObject(
   category: IntuneCategory,
-  objectId: string
+  objectId: string,
+  options: DeleteObjectOptions = {}
 ): Promise<"deleted" | "not-found"> {
-  if (category.deleteAssignmentsFirst) {
-    try {
-      await deleteObjectAssignments(category, objectId);
-    } catch (error) {
-      if (isGraphNotFoundError(error)) return "not-found";
-      throw error;
-    }
-  }
-  return deleteIgnoringNotFound(`${category.deleteEndpoint}/${objectId}`, category.useBeta);
+  return deleteObjectWithDeps(category, objectId, {
+    listEndpoints: (endpoint, useBeta) =>
+      graphGetAllPages<IntuneObject>(endpoint, useBeta),
+    deleteEndpoint: graphDelete,
+    shouldContinue: options.shouldContinue,
+  });
 }
 
 export interface DeletionOptions {

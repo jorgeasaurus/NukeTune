@@ -131,6 +131,20 @@ test("beginDeletionRunState, finishDryRunState and resetWorkflowState protect ac
   assert.equal(afterDryRun.categories?.[0]?.runTotal, 0);
   assert.equal(afterDryRun.categories?.[0]?.objects.length, 3);
 
+  // Re-entering beginDeletionRunState while a run is already deleting is a no-op.
+  assert.deepEqual(
+    beginDeletionRunState(
+      {
+        ...initial,
+        ...started,
+        deletionPhase: "deleting",
+      },
+      [{ categoryId: "cat-a", objectIds: ["a2"] }],
+      { dryRun: false, clearLog: true },
+    ),
+    {},
+  );
+
   // Active deleting runs cannot be dismissed or reset without session reset.
   assert.deepEqual(
     finishDryRunState({

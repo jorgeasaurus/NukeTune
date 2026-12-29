@@ -1,4 +1,4 @@
-import { useState, useEffect, useId } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { useNukeTuneStore, useSelectedCategories, useTotalObjectCount } from "~/store";
 import { useIntune } from "~/hooks/useIntune";
 import { useModalA11y } from "~/hooks/useModalA11y";
@@ -20,6 +20,8 @@ export function PreviewModal() {
   const [isLoading, setIsLoading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [dryRun, setDryRun] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
+  const startingRef = useRef(false);
 
   const titleId = useId();
   const confirmInputId = useId();
@@ -67,6 +69,8 @@ export function PreviewModal() {
       setConfirmText("");
       setHasLoaded(false);
       setDryRun(false);
+      startingRef.current = false;
+      setIsStarting(false);
     }
   }, [workflowActive]);
 
@@ -82,11 +86,18 @@ export function PreviewModal() {
     });
   };
 
-  const canDelete = (dryRun || isConfirmed) && !busy && !hasFailures && totalCount > 0;
+  const canDelete =
+    isOpen && !isStarting && (dryRun || isConfirmed) && !busy && !hasFailures && totalCount > 0;
 
   const handleStartDeletion = () => {
-    if (!canDelete) return;
-    void startDeletion({ dryRun });
+    if (!canDelete || startingRef.current) return;
+    if (useNukeTuneStore.getState().deletionPhase === "deleting") return;
+    startingRef.current = true;
+    setIsStarting(true);
+    void startDeletion({ dryRun }).finally(() => {
+      startingRef.current = false;
+      setIsStarting(false);
+    });
   };
 
   const handleClose = () => {

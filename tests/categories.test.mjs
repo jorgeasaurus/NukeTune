@@ -132,3 +132,11 @@ test("the default branding profile is protected", () => {
     null,
   );
 });
+
+test("entra-groups uses v1.0 /groups without a narrow $select so default protection and inventory fields are preserved", () => {
+  const groups = INTUNE_CATEGORIES.find((c) => c.id === "entra-groups");
+  assert.ok(groups, "entra-groups exists");
+  assert.equal(groups.listEndpoint, "/groups");
+  assert.equal(groups.useBeta, false);
+  assert.equal(groups.select, undefined);
+});

@@ -2,7 +2,6 @@ import { useId, useState } from "react";
 import { useNukeTuneStore } from "~/store";
 import { useIntune } from "~/hooks/useIntune";
 import { DANGER_LEVEL_STYLES } from "~/components/ui/dangerLevel";
-import { isSelectableCategory } from "~/lib/intune/categories";
 import type { CategoryState, DangerLevel } from "~/types/intune";
 import { CategoryCard } from "./CategoryCard";
 import {
@@ -33,14 +32,14 @@ export function CategorySelector() {
   const sections = groupBySeverity(visible).filter((section) => section.items.length > 0);
 
   const loadIfNeeded = (cat: CategoryState) => {
-    if (isSelectableCategory(cat) && !cat.loaded && !cat.loading) {
+    if (!cat.loaded && !cat.loading) {
       void loadCategoryObjects(cat.category);
     }
   };
 
   const handleToggle = (categoryId: string) => {
     const cat = categories.find((c) => c.category.id === categoryId);
-    if (!cat || !isSelectableCategory(cat)) return;
+    if (!cat) return;
     if (!cat.selected) loadIfNeeded(cat);
     toggleCategory(categoryId);
   };
@@ -133,9 +132,8 @@ export function CategorySelector() {
         const isOpen = searching || !collapsed[level];
         const panelId = `${idPrefix}-${level}`;
         const selectedHere = items.filter((c) => c.selected).length;
-        const selectable = items.filter(isSelectableCategory);
-        const allSelected = selectable.every((c) => c.selected);
-        const noneSelected = selectable.every((c) => !c.selected);
+        const allSelected = items.every((c) => c.selected);
+        const noneSelected = items.every((c) => !c.selected);
 
         return (
           <section key={level} aria-labelledby={`${panelId}-heading`}>

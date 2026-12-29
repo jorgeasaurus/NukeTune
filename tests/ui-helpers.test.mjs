@@ -62,14 +62,14 @@ test("groupBySeverity returns every level in danger order, keeping item order", 
   );
 });
 
-test("getBulkToggleIds flips only what differs and skips unsupported categories", () => {
+test("getBulkToggleIds flips only what differs", () => {
   const cats = [
     cat("a", "high", { selected: true }),
     cat("b", "high"),
-    cat("c", "high", { category: { requiresAppPermissions: true } }),
+    cat("c", "high", { selected: true }),
   ];
   assert.deepEqual(getBulkToggleIds(cats, true), ["b"]);
-  assert.deepEqual(getBulkToggleIds(cats, false), ["a"]);
+  assert.deepEqual(getBulkToggleIds(cats, false), ["a", "c"]);
 });
 
 test("summarizeSelection counts selected categories, critical ones and selected objects", () => {
@@ -84,7 +84,6 @@ test("summarizeSelection counts selected categories, critical ones and selected 
     }),
     cat("b", "high", { selected: true, loading: true, objects: [{ id: "3", selected: true }] }),
     cat("c", "critical", { objects: [{ id: "4", selected: true }] }),
-    cat("d", "critical", { selected: true, category: { requiresAppPermissions: true } }),
   ]);
   assert.deepEqual(summary, { selectedCount: 2, criticalCount: 1, objectCount: 2, loadingCount: 1 });
 });

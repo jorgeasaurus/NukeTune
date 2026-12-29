@@ -107,12 +107,17 @@ export function applySelectOnlyObjects(categories, categoryIds, targets) {
 }
 
 /**
+ * Transitions the workflow into `"deleting"` when no run is already active.
+ * Returns `{}` (no-op) if `state.deletionPhase === "deleting"`, so rapid
+ * double-clicks or concurrent triggers cannot reset active counters or logs.
+ *
  * @param {WorkflowState} state
  * @param {readonly DeletionPlanEntry[]} plan
  * @param {{ dryRun?: boolean, clearLog?: boolean }} [options]
  * @returns {Partial<WorkflowState>}
  */
 export function beginDeletionRunState(state, plan, options) {
+  if (state.deletionPhase === "deleting") return {};
   return {
     categories: beginRun(state.categories, plan),
     deletionPhase: "deleting",

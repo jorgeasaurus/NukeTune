@@ -6,10 +6,13 @@ import {
   getSignOutErrorMessage,
 } from "../src/lib/auth/authErrors.js";
 import {
+  MAX_GRAPH_PAGES,
   buildGraphUrl,
+  fetchAllGraphPages,
   formatGraphError,
   isGraphNotFoundError,
   parseGraphError,
+  validateGraphNextLink,
 } from "../src/lib/graph/graphProtocol.js";
 import { getTenantAuthority } from "../src/lib/msal/commercialCloud.js";
 
@@ -84,6 +87,85 @@ test("buildGraphUrl resolves beta and v1.0 endpoints with normalized leading sla
     buildGraphUrl("/deviceManagement/intents"),
     "https://graph.microsoft.com/beta/deviceManagement/intents",
   );
+});
+
+test("validateGraphNextLink accepts only exact Global Commercial Graph HTTPS URLs", () => {
+  const valid = "https://graph.microsoft.com/v1.0/groups?$skiptoken=abc%3D1";
+  assert.equal(validateGraphNextLink(valid), valid);
+
+  const beta = "https://graph.microsoft.com/beta/deviceManagement/managedDevices?$top=100";
+  assert.equal(validateGraphNextLink(beta), beta);
+
+  for (const bad of [
+    "",
+    null,
+    undefined,
+    123,
+    "not-a-url",
+    "/v1.0/groups",
+    "http://graph.microsoft.com/v1.0/groups",
+    "https://graph.microsoft.com.evil.example/v1.0/groups",
+    "https://evil.example/v1.0/groups",
+    "https://graph.microsoft.com:8443/v1.0/groups",
+    "https://user:pass@graph.microsoft.com/v1.0/groups",
+    "https://graph.microsoft.com?foo=bar",
+  ]) {
+    assert.throws(() => validateGraphNextLink(bad), `expected rejection for ${String(bad)}`);
+  }
+});
+
+test("fetchAllGraphPages follows validated nextLinks and enforces maxPages cap", async () => {
+  assert.ok(MAX_GRAPH_PAGES >= 100);
+  const seen = [];
+  const pages = {
+    "https://graph.microsoft.com/v1.0/groups": {
+      value: [{ id: "1" }],
+      "@odata.nextLink": "https://graph.microsoft.com/v1.0/groups?$skiptoken=p2",
+    },
+    "https://graph.microsoft.com/v1.0/groups?$skiptoken=p2": {
+      value: [{ id: "2" }],
+    },
+  };
+  const items = await fetchAllGraphPages(async (url) => {
+    seen.push(url);
+    return pages[url];
+  }, "https://graph.microsoft.com/v1.0/groups");
+  assert.deepEqual(items, [{ id: "1" }, { id: "2" }]);
+  assert.equal(seen.length, 2);
+
+  // Rejects untrusted @odata.nextLink without issuing a request to it.
+  const evilSeen = [];
+  await assert.rejects(
+    () =>
+      fetchAllGraphPages(async (url) => {
+        evilSeen.push(url);
+        return {
+          value: [{ id: "1" }],
+          "@odata.nextLink": "https://attacker.invalid/steal-token",
+        };
+      }, "https://graph.microsoft.com/v1.0/groups"),
+    /Untrusted @odata\.nextLink/,
+  );
+  assert.deepEqual(evilSeen, ["https://graph.microsoft.com/v1.0/groups"]);
+
+  // Caps infinite pagination loops at maxPages.
+  let loopCalls = 0;
+  await assert.rejects(
+    () =>
+      fetchAllGraphPages(
+        async () => {
+          loopCalls += 1;
+          return {
+            value: [{ id: String(loopCalls) }],
+            "@odata.nextLink": `https://graph.microsoft.com/v1.0/groups?$skiptoken=${loopCalls}`,
+          };
+        },
+        "https://graph.microsoft.com/v1.0/groups",
+        { maxPages: 3 },
+      ),
+    /maximum page limit \(3\)/,
+  );
+  assert.equal(loopCalls, 3);
 });
 
 test("parseGraphError, formatGraphError and isGraphNotFoundError handle SDK, JSON body and generic errors", () => {

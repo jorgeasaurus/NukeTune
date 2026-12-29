@@ -66,40 +66,51 @@ export function useIntune() {
   const runDeletion = useCallback(
     async (mode: DeletionPlanMode, dryRun: boolean) => {
       const getState = () => useNukeTuneStore.getState();
+      // Reject concurrent runs (e.g. rapid double-clicks before React re-renders).
+      if (getState().deletionPhase === "deleting") return;
+
       // The store is reset when the account changes or signs out. A run that
       // outlives its session must stop issuing deletes and must not write its
       // progress or completion into the next session's state.
       const sessionEpoch = getState().sessionEpoch;
       const sessionActive = () => getState().sessionEpoch === sessionEpoch;
       const plan = buildDeletionPlan(getState().categories, mode);
+      if (plan.length === 0) return;
 
-      // Single source of truth: the store derives all counts from
-      // recordDeletionResult; nothing here does read-modify-write.
-      beginDeletionRun(plan, { dryRun, clearLog: mode === "selected" });
+      // Single source of truth: the store atomically rejects re-entry and
+      // derives all counts from recordDeletionResult; nothing here does
+      // read-modify-write.
+      const started = beginDeletionRun(plan, {
+        dryRun,
+        clearLog: mode === "selected",
+      });
+      if (!started) return;
 
-      for (const { categoryId, objectIds } of plan) {
-        if (!sessionActive() || getState().shouldCancel) break;
+      try {
+        for (const { categoryId, objectIds } of plan) {
+          if (!sessionActive() || getState().shouldCancel) break;
 
-        const catState = getState().categories.find(
-          (c) => c.category.id === categoryId,
-        );
-        if (!catState) continue;
+          const catState = getState().categories.find(
+            (c) => c.category.id === categoryId,
+          );
+          if (!catState) continue;
 
-        const ids = new Set(objectIds);
-        const objectsToDelete = catState.objects.filter((obj) =>
-          ids.has(obj.id),
-        );
-        await deleteCategoryObjects(catState.category, objectsToDelete, {
-          onItemComplete: (entry) => {
-            if (sessionActive()) recordDeletionResult(entry);
-          },
-          shouldContinue: () => sessionActive() && !getState().shouldCancel,
-          isPaused: () => getState().isPaused,
-          dryRun,
-        });
+          const ids = new Set(objectIds);
+          const objectsToDelete = catState.objects.filter((obj) =>
+            ids.has(obj.id),
+          );
+          await deleteCategoryObjects(catState.category, objectsToDelete, {
+            onItemComplete: (entry) => {
+              if (sessionActive()) recordDeletionResult(entry);
+            },
+            shouldContinue: () => sessionActive() && !getState().shouldCancel,
+            isPaused: () => getState().isPaused,
+            dryRun,
+          });
+        }
+      } finally {
+        if (sessionActive()) completeDeletionRun();
       }
-
-      if (sessionActive()) completeDeletionRun();
     },
     [beginDeletionRun, completeDeletionRun, recordDeletionResult],
   );

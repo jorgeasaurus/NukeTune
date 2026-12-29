@@ -232,3 +232,96 @@ test("deletion pipeline logs human-readable device names using canonical display
   );
   assert.equal(log[0]?.objectName, "LAPTOP-42");
 });
+
+test("deletion pipeline forwards shouldContinue to deleteObject so mid-delete cancellation is counted as cancelled", async () => {
+  const { CancelledError } = await import("../src/utils/batchProcessor.js");
+  let keepGoing = true;
+  const log = [];
+  const result = await runCategoryDeletion(category, objects.slice(0, 2), {
+    ...fast,
+    batchSize: 1,
+    shouldContinue: () => keepGoing,
+    deleteObject: async (_cat, id, opts) => {
+      assert.equal(typeof opts?.shouldContinue, "function");
+      if (id === "a") {
+        keepGoing = false;
+        if (!opts.shouldContinue()) throw new CancelledError();
+      }
+      return "deleted";
+    },
+    onItemComplete: (entry) => log.push(entry),
+  });
+  assert.deepEqual(result, { deleted: 0, failed: 0, skipped: 0, cancelled: 2 });
+  assert.deepEqual(log, []);
+});
+
+test("deleteObjectWithDeps encodes IDs and logs an error when cancelled after partial assignment cleanup", async () => {
+  const { deleteObjectWithDeps } = await import("../src/lib/intune/deletionPipeline.js");
+  const autopilot = {
+    ...category,
+    id: "autopilot-profiles",
+    name: "Autopilot Deployment Profiles",
+    deleteEndpoint: "/deviceManagement/windowsAutopilotDeploymentProfiles",
+    deleteAssignmentsFirst: true,
+  };
+
+  // Cancelled after removing 1 of 2 assignments -> throws Error (logged as failure, parent not deleted).
+  let keepGoing = true;
+  const deletedUrls = [];
+  const log = [];
+  const partialResult = await runCategoryDeletion(
+    autopilot,
+    [
+      { id: "prof/1", displayName: "Profile 1", selected: true },
+      { id: "prof/2", displayName: "Profile 2", selected: true },
+    ],
+    {
+      ...fast,
+      batchSize: 1,
+      shouldContinue: () => keepGoing,
+      deleteObject: (cat, id, opts) =>
+        deleteObjectWithDeps(cat, id, {
+          shouldContinue: opts?.shouldContinue,
+          listEndpoints: async (endpoint) => {
+            assert.equal(
+              endpoint,
+              "/deviceManagement/windowsAutopilotDeploymentProfiles/prof%2F1/assignments",
+            );
+            return [{ id: "assign#1" }, { id: "assign#2" }];
+          },
+          deleteEndpoint: async (endpoint) => {
+            deletedUrls.push(endpoint);
+            keepGoing = false;
+          },
+        }),
+      onItemComplete: (entry) => log.push(entry),
+    },
+  );
+
+  assert.deepEqual(deletedUrls, [
+    "/deviceManagement/windowsAutopilotDeploymentProfiles/prof%2F1/assignments/assign%231",
+  ]);
+  assert.deepEqual(partialResult, { deleted: 0, failed: 1, skipped: 0, cancelled: 1 });
+  assert.equal(log.length, 1);
+  assert.equal(log[0]?.status, "error");
+  assert.match(log[0]?.message ?? "", /Cancelled after removing 1 of 2 assignments; object was not deleted/);
+
+  // Cancelled after all assignments were removed but before parent delete -> still logged as error.
+  let keepGoingAfterAll = true;
+  const deletedUrls2 = [];
+  await assert.rejects(
+    () =>
+      deleteObjectWithDeps(autopilot, "prof/1", {
+        shouldContinue: () => keepGoingAfterAll,
+        listEndpoints: async () => [{ id: "only-assign" }],
+        deleteEndpoint: async (endpoint) => {
+          deletedUrls2.push(endpoint);
+          keepGoingAfterAll = false;
+        },
+      }),
+    /Cancelled after removing 1 of 1 assignment; object was not deleted/,
+  );
+  assert.deepEqual(deletedUrls2, [
+    "/deviceManagement/windowsAutopilotDeploymentProfiles/prof%2F1/assignments/only-assign",
+  ]);
+});

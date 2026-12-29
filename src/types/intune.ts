@@ -33,9 +33,10 @@ export interface IntuneCategory {
   useBeta: boolean;
   /** Raw OData $filter applied to the list call. */
   filter?: string;
+  /** Comma-separated OData $select properties applied to the list call. */
+  select?: string;
   /** Delete `{object}/assignments/*` before deleting the object itself. */
   deleteAssignmentsFirst?: boolean;
-  requiresAppPermissions?: boolean;
 }
 
 export interface CategoryState {
