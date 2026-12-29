@@ -1,4 +1,9 @@
 import { getProtectionReason } from "./protection.js";
+import {
+  buildAssignmentEndpoint,
+  buildObjectEndpoint,
+} from "./endpoints.js";
+import { isGraphNotFoundError } from "../graph/graphProtocol.js";
 import { processBatch, CancelledError } from "../../utils/batchProcessor.js";
 import { getObjectDisplayName } from "../../utils/objectDisplay.js";
 
@@ -13,6 +18,12 @@ import { getObjectDisplayName } from "../../utils/objectDisplay.js";
  * @typedef {"deleted" | "not-found" | "simulated"} DeleteOutcome
  * @typedef {{ shouldContinue?: () => boolean }} DeleteObjectOptions
  * @typedef {(category: IntuneCategory, objectId: string, options?: DeleteObjectOptions) => Promise<DeleteOutcome>} DeleteObjectFn
+ *
+ * @typedef {{
+ *   listEndpoints: (endpoint: string, useBeta: boolean) => Promise<IntuneObject[]>,
+ *   deleteEndpoint: (endpoint: string, useBeta: boolean) => Promise<void>,
+ *   shouldContinue?: () => boolean,
+ * }} DeleteSingleObjectDeps
  *
  * @typedef {{
  *   deleteObject: DeleteObjectFn,
@@ -30,6 +41,94 @@ import { getObjectDisplayName } from "../../utils/objectDisplay.js";
  */
 
 export const DRY_RUN_MESSAGE = "Dry run — not deleted";
+
+/**
+ * Deletes a single Graph endpoint, converting HTTP 404 into `"not-found"`.
+ *
+ * @param {(endpoint: string, useBeta: boolean) => Promise<void>} deleteEndpoint
+ * @param {string} endpoint
+ * @param {boolean} useBeta
+ * @returns {Promise<"deleted" | "not-found">}
+ */
+async function deleteIgnoringNotFound(deleteEndpoint, endpoint, useBeta) {
+  try {
+    await deleteEndpoint(endpoint, useBeta);
+    return "deleted";
+  } catch (error) {
+    if (isGraphNotFoundError(error)) return "not-found";
+    throw error;
+  }
+}
+
+/**
+ * Deletes one object (and its assignments first, when `deleteAssignmentsFirst`
+ * is set), percent-encoding all dynamic path segments and honouring
+ * `shouldContinue()`.
+ *
+ * If cancellation happens before any assignment is removed, throws
+ * `CancelledError` so the item is counted as cancelled with no log noise.
+ * If one or more assignments were already removed before cancellation, throws
+ * an Error describing the partial removal so the deletion log and CSV export
+ * record the mutation and the object stays retryable.
+ *
+ * @param {IntuneCategory} category
+ * @param {string} objectId
+ * @param {DeleteSingleObjectDeps} deps
+ * @returns {Promise<"deleted" | "not-found">}
+ */
+export async function deleteObjectWithDeps(category, objectId, deps) {
+  const shouldContinue = deps.shouldContinue ?? (() => true);
+  let removedAssignments = 0;
+  let totalAssignments = 0;
+
+  if (category.deleteAssignmentsFirst) {
+    if (!shouldContinue()) throw new CancelledError();
+    const base = buildAssignmentEndpoint(category.deleteEndpoint, objectId);
+    /** @type {IntuneObject[]} */
+    let assignments;
+    try {
+      assignments = await deps.listEndpoints(base, category.useBeta);
+    } catch (error) {
+      if (isGraphNotFoundError(error)) return "not-found";
+      throw error;
+    }
+
+    totalAssignments = assignments.length;
+    for (const assignment of assignments) {
+      if (!shouldContinue()) {
+        if (removedAssignments > 0) {
+          throw new Error(
+            `Cancelled after removing ${removedAssignments} of ${totalAssignments} assignment${totalAssignments === 1 ? "" : "s"}; object was not deleted`,
+          );
+        }
+        throw new CancelledError();
+      }
+      const outcome = await deleteIgnoringNotFound(
+        deps.deleteEndpoint,
+        buildAssignmentEndpoint(category.deleteEndpoint, objectId, assignment.id),
+        category.useBeta,
+      );
+      if (outcome === "deleted") {
+        removedAssignments += 1;
+      }
+    }
+  }
+
+  if (!shouldContinue()) {
+    if (removedAssignments > 0) {
+      throw new Error(
+        `Cancelled after removing ${removedAssignments} of ${totalAssignments} assignment${totalAssignments === 1 ? "" : "s"}; object was not deleted`,
+      );
+    }
+    throw new CancelledError();
+  }
+
+  return deleteIgnoringNotFound(
+    deps.deleteEndpoint,
+    buildObjectEndpoint(category.deleteEndpoint, objectId),
+    category.useBeta,
+  );
+}
 
 /**
  * Stand-in for the delete call during a dry run. It makes no Graph request.

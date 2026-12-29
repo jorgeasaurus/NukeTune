@@ -5,10 +5,7 @@ import {
   type AuthenticationResult,
 } from "@azure/msal-browser";
 import { msalInstance, loginRequest } from "../msal";
-import {
-  getTenantAuthority,
-  resolveSilentRedirectUri,
-} from "../msal/commercialCloud";
+import { getTenantAuthority } from "../msal/commercialCloud";
 import { buildGraphUrl, fetchAllGraphPages } from "./graphProtocol";
 import { getTenantSessionKey } from "./tenantIdentity";
 import type { GraphListResponse, IntuneObject } from "~/types/intune";
@@ -19,15 +16,10 @@ async function getAccessToken(): Promise<string> {
     throw new Error("No active account. Please sign in.");
   }
 
-  const silentRedirectUri = resolveSilentRedirectUri(
-    typeof window !== "undefined" ? window.location.origin : undefined,
-  );
-
   try {
     const response = await msalInstance.acquireTokenSilent({
       ...loginRequest,
       account,
-      ...(silentRedirectUri ? { redirectUri: silentRedirectUri } : {}),
     });
     return response.accessToken;
   } catch (error) {

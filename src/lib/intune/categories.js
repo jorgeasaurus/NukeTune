@@ -218,9 +218,11 @@ export const INTUNE_CATEGORIES = [
     dangerLevel: "critical",
     listEndpoint: "/groups",
     deleteEndpoint: "/groups",
+    // v1.0 GET /groups returns onPremisesSyncEnabled, isAssignableToRole, and
+    // groupTypes in its default property set; omitting $select preserves full
+    // group metadata (mail, mailNickname, visibility, membershipRule) for the
+    // pre-deletion JSON inventory export.
     useBeta: false,
-    select:
-      "id,displayName,description,createdDateTime,onPremisesSyncEnabled,isAssignableToRole,groupTypes,securityEnabled,mailEnabled",
   },
   {
     id: "powershell-scripts",
