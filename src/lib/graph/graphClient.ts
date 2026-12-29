@@ -5,8 +5,12 @@ import {
   type AuthenticationResult,
 } from "@azure/msal-browser";
 import { msalInstance, loginRequest } from "../msal";
-import { getTenantAuthority } from "../msal/commercialCloud";
-import { buildGraphUrl } from "./graphProtocol";
+import {
+  getTenantAuthority,
+  resolveSilentRedirectUri,
+} from "../msal/commercialCloud";
+import { buildGraphUrl, fetchAllGraphPages } from "./graphProtocol";
+import { getTenantSessionKey } from "./tenantIdentity";
 import type { GraphListResponse, IntuneObject } from "~/types/intune";
 
 async function getAccessToken(): Promise<string> {
@@ -15,10 +19,15 @@ async function getAccessToken(): Promise<string> {
     throw new Error("No active account. Please sign in.");
   }
 
+  const silentRedirectUri = resolveSilentRedirectUri(
+    typeof window !== "undefined" ? window.location.origin : undefined,
+  );
+
   try {
     const response = await msalInstance.acquireTokenSilent({
       ...loginRequest,
       account,
+      ...(silentRedirectUri ? { redirectUri: silentRedirectUri } : {}),
     });
     return response.accessToken;
   } catch (error) {
@@ -33,8 +42,9 @@ async function getAccessToken(): Promise<string> {
 }
 
 // Several Graph requests run concurrently; when the silent call fails for all
-// of them they must share one popup instead of each opening their own.
-let interactiveRequest: Promise<AuthenticationResult> | null = null;
+// of them they share one popup per active account/tenant instead of each
+// opening their own or sharing across sessions.
+const interactiveRequests = new Map<string, Promise<AuthenticationResult>>();
 
 // The popup is locked to the active account, and its result is checked
 // against it: a token for another account or tenant must never be used while
@@ -42,7 +52,13 @@ let interactiveRequest: Promise<AuthenticationResult> | null = null;
 function acquireTokenInteractively(
   account: AccountInfo,
 ): Promise<AuthenticationResult> {
-  interactiveRequest ??= msalInstance
+  const key =
+    getTenantSessionKey(account) ??
+    `${account.homeAccountId.toLowerCase()}|${account.tenantId.toLowerCase()}`;
+  const existing = interactiveRequests.get(key);
+  if (existing) return existing;
+
+  const request = msalInstance
     .acquireTokenPopup({
       ...loginRequest,
       account,
@@ -61,17 +77,21 @@ function acquireTokenInteractively(
       return response;
     })
     .finally(() => {
-      interactiveRequest = null;
+      if (interactiveRequests.get(key) === request) {
+        interactiveRequests.delete(key);
+      }
     });
-  return interactiveRequest;
+
+  interactiveRequests.set(key, request);
+  return request;
 }
 
-async function getGraphClient(): Promise<Client> {
-  const accessToken = await getAccessToken();
-
+function getGraphClient(): Client {
   return Client.init({
     authProvider: (done) => {
-      done(null, accessToken);
+      getAccessToken()
+        .then((accessToken) => done(null, accessToken))
+        .catch((error: unknown) => done(error, null));
     },
   });
 }
@@ -80,7 +100,7 @@ export async function graphGet<T>(
   endpoint: string,
   useBeta = true,
 ): Promise<T> {
-  const client = await getGraphClient();
+  const client = getGraphClient();
   return client.api(buildGraphUrl(endpoint, useBeta)).get() as Promise<T>;
 }
 
@@ -88,27 +108,17 @@ export async function graphGetAllPages<T extends IntuneObject>(
   endpoint: string,
   useBeta = true,
 ): Promise<T[]> {
-  const allItems: T[] = [];
-  const client = await getGraphClient();
-  let nextUrl: string | undefined = buildGraphUrl(endpoint, useBeta);
-
-  while (nextUrl) {
-    const response = (await client
-      .api(nextUrl)
-      .get()) as GraphListResponse<T>;
-    if (Array.isArray(response.value)) {
-      allItems.push(...response.value);
-    }
-    nextUrl = response["@odata.nextLink"];
-  }
-
-  return allItems;
+  const client = getGraphClient();
+  return fetchAllGraphPages<T>(
+    (url) => client.api(url).get() as Promise<GraphListResponse<T>>,
+    buildGraphUrl(endpoint, useBeta),
+  );
 }
 
 export async function graphDelete(
   endpoint: string,
   useBeta = true,
 ): Promise<void> {
-  const client = await getGraphClient();
+  const client = getGraphClient();
   await client.api(buildGraphUrl(endpoint, useBeta)).delete();
 }

@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useNukeTuneStore, useDeletionStats } from "~/store";
 import { useIntune } from "~/hooks/useIntune";
@@ -11,6 +11,8 @@ import { DeletionLog } from "./DeletionLog";
 
 export function DeletionProgress() {
   const titleId = useId();
+  const [isRetrying, setIsRetrying] = useState(false);
+  const retryingRef = useRef(false);
   const deletionPhase = useNukeTuneStore((state) => state.deletionPhase);
   const isPaused = useNukeTuneStore((state) => state.isPaused);
   const pauseDeletion = useNukeTuneStore((state) => state.pauseDeletion);
@@ -56,6 +58,17 @@ export function DeletionProgress() {
       return;
     }
     reset();
+  };
+
+  const handleRetryFailed = () => {
+    if (!isComplete || retryingRef.current || retryableCount <= 0) return;
+    if (useNukeTuneStore.getState().deletionPhase === "deleting") return;
+    retryingRef.current = true;
+    setIsRetrying(true);
+    void retryFailed().finally(() => {
+      retryingRef.current = false;
+      setIsRetrying(false);
+    });
   };
 
   const isOpen = deletionPhase === "deleting" || deletionPhase === "complete";
@@ -225,8 +238,9 @@ export function DeletionProgress() {
             {isComplete && retryableCount > 0 && (
               <button
                 type="button"
-                onClick={() => void retryFailed()}
-                className="btn-warning"
+                onClick={handleRetryFailed}
+                disabled={isRetrying || !isComplete}
+                className="btn-warning disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span className="sm:hidden">Retry ({retryableCount})</span>
                 <span className="hidden sm:inline">Retry failed ({retryableCount})</span>

@@ -11,7 +11,7 @@
 /** Display-name patterns that identify built-in or Microsoft-managed objects. */
 export const PROTECTED_PATTERNS = [
   /^Default/i,
-  /Microsoft managed/i,
+  /Microsoft[- ]managed/i,
   /^All Users$/i,
   /^All Devices$/i,
   /Built-in/i,
@@ -76,8 +76,19 @@ export function getProtectionReason(categoryId, object) {
     return "Default branding profile";
   }
 
-  if (categoryId === "entra-groups" && object.onPremisesSyncEnabled === true) {
-    return "Synced from on-premises AD";
+  if (categoryId === "entra-groups") {
+    if (object.onPremisesSyncEnabled === true) {
+      return "Synced from on-premises AD";
+    }
+    if (object.isAssignableToRole === true) {
+      return "Role-assignable privileged group";
+    }
+    if (
+      Array.isArray(object.groupTypes) &&
+      object.groupTypes.includes("Unified")
+    ) {
+      return "Microsoft 365 / Teams group";
+    }
   }
 
   if (object.isBuiltIn === true) {

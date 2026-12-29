@@ -132,3 +132,20 @@ test("the default branding profile is protected", () => {
     null,
   );
 });
+
+test("entra-groups selects the fields needed to protect synced, role-assignable and M365 groups", () => {
+  const groups = INTUNE_CATEGORIES.find((c) => c.id === "entra-groups");
+  assert.ok(groups, "entra-groups exists");
+  assert.equal(typeof groups.select, "string");
+  const fields = new Set(groups.select.split(",").map((f) => f.trim()));
+  for (const required of [
+    "id",
+    "displayName",
+    "description",
+    "onPremisesSyncEnabled",
+    "isAssignableToRole",
+    "groupTypes",
+  ]) {
+    assert.ok(fields.has(required), `entra-groups $select includes ${required}`);
+  }
+});

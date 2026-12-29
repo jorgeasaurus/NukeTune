@@ -1,4 +1,3 @@
-import { isSelectableCategory } from "../../lib/intune/categories.js";
 import { isSelectedForDeletion } from "../../utils/objectSelection.js";
 
 /**
@@ -44,8 +43,8 @@ export function groupBySeverity(categories) {
 }
 
 /**
- * Ids of the categories whose selection must flip so that every selectable
- * category in `categories` ends up `selected`.
+ * Ids of the categories whose selection must flip so that every category in
+ * `categories` ends up `selected`.
  *
  * @param {readonly Pick<CategoryState, "category" | "selected">[]} categories
  * @param {boolean} selected
@@ -53,7 +52,7 @@ export function groupBySeverity(categories) {
  */
 export function getBulkToggleIds(categories, selected) {
   return categories
-    .filter((cat) => isSelectableCategory(cat) && cat.selected !== selected)
+    .filter((cat) => cat.selected !== selected)
     .map((cat) => cat.category.id);
 }
 
@@ -72,7 +71,7 @@ export function summarizeSelection(categories) {
   let objectCount = 0;
   let loadingCount = 0;
   for (const cat of categories) {
-    if (!cat.selected || !isSelectableCategory(cat)) continue;
+    if (!cat.selected) continue;
     selectedCount += 1;
     if (cat.category.dangerLevel === "critical") criticalCount += 1;
     if (cat.loading) loadingCount += 1;

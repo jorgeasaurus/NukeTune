@@ -11,7 +11,8 @@ import { getObjectDisplayName } from "../../utils/objectDisplay.js";
  * @typedef {import("../../types/intune").IntuneObject} IntuneObject
  * @typedef {import("../../types/intune").DeletionLogEntry} DeletionLogEntry
  * @typedef {"deleted" | "not-found" | "simulated"} DeleteOutcome
- * @typedef {(category: IntuneCategory, objectId: string) => Promise<DeleteOutcome>} DeleteObjectFn
+ * @typedef {{ shouldContinue?: () => boolean }} DeleteObjectOptions
+ * @typedef {(category: IntuneCategory, objectId: string, options?: DeleteObjectOptions) => Promise<DeleteOutcome>} DeleteObjectFn
  *
  * @typedef {{
  *   deleteObject: DeleteObjectFn,
@@ -124,7 +125,7 @@ export async function runCategoryDeletion(category, objects, options) {
 
       if (!shouldContinue()) throw new CancelledError();
 
-      outcomes.set(obj.id, await remove(category, obj.id));
+      outcomes.set(obj.id, await remove(category, obj.id, { shouldContinue }));
     },
     {
       batchSize,

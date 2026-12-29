@@ -6,6 +6,10 @@ import { COMMERCIAL_GRAPH_BASE_URL } from "../msal/commercialCloud.js";
  * @typedef {import("../../types/intune").GraphError} GraphError
  */
 
+export const MAX_GRAPH_PAGES = 1000;
+
+const COMMERCIAL_GRAPH_ORIGIN = new URL(COMMERCIAL_GRAPH_BASE_URL).origin;
+
 /**
  * @param {string} endpoint
  * @param {boolean} [useBeta=true]
@@ -15,6 +19,76 @@ export function buildGraphUrl(endpoint, useBeta = true) {
   const version = useBeta ? "beta" : "v1.0";
   const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
   return `${COMMERCIAL_GRAPH_BASE_URL}/${version}${path}`;
+}
+
+/**
+ * Validates an `@odata.nextLink` pagination URL before sending a Bearer token
+ * to it. Enforces an exact origin match against the Global Commercial Graph
+ * host, rejects embedded credentials, and requires a leading path slash.
+ *
+ * @param {unknown} nextLink
+ * @returns {string}
+ */
+export function validateGraphNextLink(nextLink) {
+  if (typeof nextLink !== "string" || nextLink.length === 0) {
+    throw new Error("Invalid @odata.nextLink: expected a non-empty URL string");
+  }
+  let parsed;
+  try {
+    parsed = new URL(nextLink);
+  } catch {
+    throw new Error("Invalid @odata.nextLink: malformed URL");
+  }
+  if (
+    parsed.origin !== COMMERCIAL_GRAPH_ORIGIN ||
+    parsed.username !== "" ||
+    parsed.password !== "" ||
+    !nextLink.startsWith(`${COMMERCIAL_GRAPH_ORIGIN}/`)
+  ) {
+    throw new Error(
+      `Untrusted @odata.nextLink URL: must target ${COMMERCIAL_GRAPH_ORIGIN}`,
+    );
+  }
+  return nextLink;
+}
+
+/**
+ * Follows Microsoft Graph `@odata.nextLink` pagination with origin validation
+ * and a hard upper bound on page count.
+ *
+ * @template T
+ * @param {(url: string) => Promise<{ value?: T[], "@odata.nextLink"?: unknown }>} fetchPage
+ * @param {string} initialUrl
+ * @param {{ maxPages?: number }} [options]
+ * @returns {Promise<T[]>}
+ */
+export async function fetchAllGraphPages(fetchPage, initialUrl, options = {}) {
+  const maxPages = options.maxPages ?? MAX_GRAPH_PAGES;
+  /** @type {T[]} */
+  const allItems = [];
+  /** @type {string | undefined} */
+  let nextUrl = initialUrl;
+  let pageCount = 0;
+
+  while (nextUrl) {
+    pageCount += 1;
+    if (pageCount > maxPages) {
+      throw new Error(
+        `Graph pagination exceeded maximum page limit (${maxPages})`,
+      );
+    }
+    const response = await fetchPage(nextUrl);
+    if (Array.isArray(response?.value)) {
+      allItems.push(...response.value);
+    }
+    const rawNextLink = response?.["@odata.nextLink"];
+    nextUrl =
+      rawNextLink !== undefined && rawNextLink !== null && rawNextLink !== ""
+        ? validateGraphNextLink(rawNextLink)
+        : undefined;
+  }
+
+  return allItems;
 }
 
 /**

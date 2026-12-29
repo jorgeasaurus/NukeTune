@@ -58,3 +58,18 @@ export function resolveRedirectUri(pageOrigin, configuredUri) {
   }
   return typeof configuredUri === "string" ? configuredUri : "";
 }
+
+/**
+ * Redirect URI for MSAL's hidden silent-token-renewal iframe: points to the
+ * lightweight static `/blank.html` page on the current origin so silent
+ * refreshes do not boot the full Next.js application inside the iframe.
+ *
+ * @param {string | null | undefined} pageOrigin `window.location.origin`, if any
+ * @returns {string | undefined}
+ */
+export function resolveSilentRedirectUri(pageOrigin) {
+  if (typeof pageOrigin === "string" && /^https?:\/\/[^/]+$/i.test(pageOrigin)) {
+    return `${pageOrigin}/blank.html`;
+  }
+  return undefined;
+}

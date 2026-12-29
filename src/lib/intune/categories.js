@@ -5,7 +5,6 @@
  * transpilation or text-parsing.
  *
  * @typedef {import("../../types/intune").IntuneCategory} IntuneCategory
- * @typedef {import("../../types/intune").CategoryState} CategoryState
  */
 
 /** @type {readonly IntuneCategory[]} */
@@ -220,6 +219,8 @@ export const INTUNE_CATEGORIES = [
     listEndpoint: "/groups",
     deleteEndpoint: "/groups",
     useBeta: false,
+    select:
+      "id,displayName,description,createdDateTime,onPremisesSyncEnabled,isAssignableToRole,groupTypes,securityEnabled,mailEnabled",
   },
   {
     id: "powershell-scripts",
@@ -379,13 +380,3 @@ export const INTUNE_CATEGORIES = [
     useBeta: true,
   },
 ];
-
-/**
- * Whether a category can be selected in delegated mode.
- *
- * @param {Pick<CategoryState, "category">} cat
- * @returns {boolean}
- */
-export function isSelectableCategory(cat) {
-  return !cat.category.requiresAppPermissions;
-}

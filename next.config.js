@@ -18,10 +18,19 @@ const VERCEL_ANALYTICS = [
 ];
 
 /**
- * Report-only for now: the MSAL popup and silent-iframe flows cannot be
- * exercised without a tenant, and an enforced policy that is wrong would
- * break sign-in in production. Promote to `Content-Security-Policy` once the
- * browser console shows no violations during a real sign-in.
+ * Directives that are safe to enforce immediately without risk of breaking
+ * Next.js hydration or MSAL popup/iframe auth flows.
+ */
+const enforcedContentSecurityPolicy = [
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
+/**
+ * Full policy kept Report-Only until the MSAL popup and silent-iframe flows
+ * are exercised against a live Entra tenant and show zero console violations.
  */
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -71,7 +80,7 @@ const securityHeaders = [
   // SAMEORIGIN rather than DENY: MSAL frames this app's own redirect page in
   // a hidden iframe for silent token renewal.
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "Content-Security-Policy", value: enforcedContentSecurityPolicy },
   { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
 ];
 

@@ -6,7 +6,6 @@ import type {
   DeletionLogEntry,
   IntuneObject,
 } from "~/types/intune";
-import { isSelectableCategory } from "~/lib/intune/categories";
 import {
   isSelectedForDeletion,
   selectAllSelectable,
@@ -77,7 +76,7 @@ interface NukeTuneState {
   beginDeletionRun: (
     plan: DeletionPlanEntry[],
     options?: { dryRun?: boolean; clearLog?: boolean },
-  ) => void;
+  ) => boolean;
   completeDeletionRun: () => void;
   finishDryRun: () => void;
   recordDeletionResult: (entry: DeletionLogEntry) => void;
@@ -104,7 +103,7 @@ export const useNukeTuneStore = create<NukeTuneState>()(
       toggleCategory: (categoryId) =>
         set((state) => ({
           categories: state.categories.map((cat) =>
-            cat.category.id === categoryId && isSelectableCategory(cat)
+            cat.category.id === categoryId
               ? { ...cat, selected: !cat.selected }
               : cat,
           ),
@@ -114,9 +113,7 @@ export const useNukeTuneStore = create<NukeTuneState>()(
         const idSet = new Set(categoryIds);
         set((state) => ({
           categories: state.categories.map((cat) =>
-            idSet.has(cat.category.id) && isSelectableCategory(cat)
-              ? { ...cat, selected }
-              : cat,
+            idSet.has(cat.category.id) ? { ...cat, selected } : cat,
           ),
         }));
       },
@@ -125,7 +122,7 @@ export const useNukeTuneStore = create<NukeTuneState>()(
         set((state) => ({
           categories: state.categories.map((cat) => ({
             ...cat,
-            selected: isSelectableCategory(cat),
+            selected: true,
           })),
         })),
 
@@ -195,8 +192,17 @@ export const useNukeTuneStore = create<NukeTuneState>()(
           ),
         })),
 
-      beginDeletionRun: (plan, options) =>
-        set((state) => beginDeletionRunState(state, plan, options)),
+      beginDeletionRun: (plan, options) => {
+        let started = false;
+        set((state) => {
+          const next = beginDeletionRunState(state, plan, options);
+          if (next.deletionPhase === "deleting") {
+            started = true;
+          }
+          return next;
+        });
+        return started;
+      },
 
       completeDeletionRun: () =>
         set((state) =>

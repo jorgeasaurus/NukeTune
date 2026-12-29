@@ -1,15 +1,20 @@
 import { graphGetAllPages, graphDelete } from "../graph/graphClient";
 import { formatGraphError, isGraphNotFoundError } from "../graph/graphProtocol";
+import { CancelledError } from "~/utils/batchProcessor";
 import { getProtectionReason } from "./protection";
-import { buildListEndpoint } from "./endpoints";
+import {
+  buildAssignmentEndpoint,
+  buildListEndpoint,
+  buildObjectEndpoint,
+} from "./endpoints";
 import type { IntuneObject, IntuneCategory, DeletionLogEntry } from "~/types/intune";
-import { runCategoryDeletion } from "./deletionPipeline";
+import { runCategoryDeletion, type DeleteObjectOptions } from "./deletionPipeline";
 
 export async function fetchCategoryObjects(
   category: IntuneCategory
 ): Promise<IntuneObject[]> {
   const objects = await graphGetAllPages<IntuneObject>(
-    buildListEndpoint(category.listEndpoint, category.filter),
+    buildListEndpoint(category.listEndpoint, category.filter, category.select),
     category.useBeta
   );
 
@@ -36,12 +41,18 @@ async function deleteIgnoringNotFound(endpoint: string, useBeta: boolean): Promi
 
 async function deleteObjectAssignments(
   category: IntuneCategory,
-  objectId: string
+  objectId: string,
+  shouldContinue: () => boolean = () => true
 ): Promise<void> {
-  const base = `${category.deleteEndpoint}/${objectId}/assignments`;
+  if (!shouldContinue()) throw new CancelledError();
+  const base = buildAssignmentEndpoint(category.deleteEndpoint, objectId);
   const assignments = await graphGetAllPages<IntuneObject>(base, category.useBeta);
   for (const assignment of assignments) {
-    await deleteIgnoringNotFound(`${base}/${assignment.id}`, category.useBeta);
+    if (!shouldContinue()) throw new CancelledError();
+    await deleteIgnoringNotFound(
+      buildAssignmentEndpoint(category.deleteEndpoint, objectId, assignment.id),
+      category.useBeta
+    );
   }
 }
 
@@ -52,17 +63,23 @@ async function deleteObjectAssignments(
  */
 export async function deleteObject(
   category: IntuneCategory,
-  objectId: string
+  objectId: string,
+  options: DeleteObjectOptions = {}
 ): Promise<"deleted" | "not-found"> {
+  const shouldContinue = options.shouldContinue ?? (() => true);
   if (category.deleteAssignmentsFirst) {
     try {
-      await deleteObjectAssignments(category, objectId);
+      await deleteObjectAssignments(category, objectId, shouldContinue);
     } catch (error) {
       if (isGraphNotFoundError(error)) return "not-found";
       throw error;
     }
   }
-  return deleteIgnoringNotFound(`${category.deleteEndpoint}/${objectId}`, category.useBeta);
+  if (!shouldContinue()) throw new CancelledError();
+  return deleteIgnoringNotFound(
+    buildObjectEndpoint(category.deleteEndpoint, objectId),
+    category.useBeta
+  );
 }
 
 export interface DeletionOptions {

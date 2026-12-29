@@ -11,7 +11,11 @@ import {
   getDeletionRank,
   sortByDeletionOrder,
 } from "../src/lib/intune/deletionOrder.js";
-import { buildListEndpoint } from "../src/lib/intune/endpoints.js";
+import {
+  buildAssignmentEndpoint,
+  buildListEndpoint,
+  buildObjectEndpoint,
+} from "../src/lib/intune/endpoints.js";
 import {
   CancelledError,
   processBatch,
@@ -98,6 +102,86 @@ test("built-ins, Default scope tag, synced groups and name patterns are protecte
   assert.equal(isProtectedObject("Corp Wi-Fi"), false);
 });
 
+test("hyphenated and spaced Microsoft-managed CA policies are protected", () => {
+  assert.equal(
+    getProtectionReason("conditional-access", {
+      id: "ca-1",
+      displayName: "Microsoft-managed: Multifactor authentication for admins",
+    }),
+    "Built-in or system-managed name",
+  );
+  assert.equal(
+    getProtectionReason("conditional-access", {
+      id: "ca-2",
+      displayName: "microsoft-managed: Block legacy authentication",
+    }),
+    "Built-in or system-managed name",
+  );
+  assert.equal(
+    getProtectionReason("conditional-access", {
+      id: "ca-3",
+      displayName: "Microsoft managed policy",
+    }),
+    "Built-in or system-managed name",
+  );
+  assert.equal(
+    getProtectionReason("conditional-access", {
+      id: "ca-4",
+      displayName: "Require MFA for All Users",
+    }),
+    null,
+  );
+});
+
+test("role-assignable privileged groups and Microsoft 365 Unified groups are protected", () => {
+  assert.equal(
+    getProtectionReason("entra-groups", {
+      id: "g-priv",
+      displayName: "Breakglass Admins",
+      isAssignableToRole: true,
+      groupTypes: [],
+    }),
+    "Role-assignable privileged group",
+  );
+  assert.equal(
+    getProtectionReason("entra-groups", {
+      id: "g-m365",
+      displayName: "All Company Team",
+      isAssignableToRole: false,
+      groupTypes: ["Unified"],
+    }),
+    "Microsoft 365 / Teams group",
+  );
+  assert.equal(
+    getProtectionReason("entra-groups", {
+      id: "g-dyn-m365",
+      displayName: "Dynamic M365 Group",
+      groupTypes: ["DynamicMembership", "Unified"],
+    }),
+    "Microsoft 365 / Teams group",
+  );
+  assert.equal(
+    getProtectionReason("entra-groups", {
+      id: "g-sec",
+      displayName: "Intune Pilot Devices",
+      isAssignableToRole: false,
+      groupTypes: ["DynamicMembership"],
+      onPremisesSyncEnabled: null,
+    }),
+    null,
+  );
+  // Group-specific flags do not misclassify other categories.
+  assert.equal(
+    getProtectionReason("device-configurations", {
+      id: "dc-1",
+      displayName: "Custom Config",
+      isAssignableToRole: true,
+      groupTypes: ["Unified"],
+    }),
+    null,
+  );
+});
+
 // --- selection never includes protected objects --------------------------
 
 test("protected objects can never become selected", () => {
@@ -120,9 +204,9 @@ test("protected objects can never become selected", () => {
   );
 });
 
-// --- list filter ---------------------------------------------------------
+// --- list filter & endpoint URL encoding ---------------------------------
 
-test("list filters are percent-encoded so the Graph client keeps them intact", () => {
+test("list filters and selects are safely encoded so the Graph client keeps them intact", () => {
   assert.equal(buildListEndpoint("/deviceManagement/roleDefinitions"), "/deviceManagement/roleDefinitions");
   const filter =
     "(microsoft.graph.managedApp/appAvailability eq null or microsoft.graph.managedApp/appAvailability eq 'lineOfBusiness' or isAssigned eq true)";
@@ -134,6 +218,37 @@ test("list filters are percent-encoded so the Graph client keeps them intact", (
   assert.ok(!value.includes("&") && !value.includes("=") && !value.includes(" "));
   assert.equal(decodeURIComponent(value), filter);
   assert.equal(buildListEndpoint("/x?$top=5", "a eq 1"), "/x?$top=5&$filter=a%20eq%201");
+  assert.equal(
+    buildListEndpoint("/groups", undefined, "id, displayName, isAssignableToRole, groupTypes"),
+    "/groups?$select=id,displayName,isAssignableToRole,groupTypes",
+  );
+  assert.equal(
+    buildListEndpoint("/groups", "securityEnabled eq true", "id,displayName"),
+    "/groups?$filter=securityEnabled%20eq%20true&$select=id,displayName",
+  );
+});
+
+test("object and assignment endpoints percent-encode dynamic ID segments", () => {
+  assert.equal(
+    buildObjectEndpoint("/deviceManagement/managedDevices", "abc-123"),
+    "/deviceManagement/managedDevices/abc-123",
+  );
+  assert.equal(
+    buildObjectEndpoint("/groups", "../other/id?x=1#frag"),
+    "/groups/..%2Fother%2Fid%3Fx%3D1%23frag",
+  );
+  assert.equal(
+    buildAssignmentEndpoint("/deviceManagement/windowsAutopilotDeploymentProfiles", "prof/1"),
+    "/deviceManagement/windowsAutopilotDeploymentProfiles/prof%2F1/assignments",
+  );
+  assert.equal(
+    buildAssignmentEndpoint(
+      "/deviceManagement/windowsAutopilotDeploymentProfiles",
+      "prof/1",
+      "assign#2?foo=bar",
+    ),
+    "/deviceManagement/windowsAutopilotDeploymentProfiles/prof%2F1/assignments/assign%232%3Ffoo%3Dbar",
+  );
 });
 
 // --- deletion order ------------------------------------------------------

@@ -232,3 +232,25 @@ test("deletion pipeline logs human-readable device names using canonical display
   );
   assert.equal(log[0]?.objectName, "LAPTOP-42");
 });
+
+test("deletion pipeline forwards shouldContinue to deleteObject so mid-delete cancellation is counted as cancelled", async () => {
+  const { CancelledError } = await import("../src/utils/batchProcessor.js");
+  let keepGoing = true;
+  const log = [];
+  const result = await runCategoryDeletion(category, objects.slice(0, 2), {
+    ...fast,
+    batchSize: 1,
+    shouldContinue: () => keepGoing,
+    deleteObject: async (_cat, id, opts) => {
+      assert.equal(typeof opts?.shouldContinue, "function");
+      if (id === "a") {
+        keepGoing = false;
+        if (!opts.shouldContinue()) throw new CancelledError();
+      }
+      return "deleted";
+    },
+    onItemComplete: (entry) => log.push(entry),
+  });
+  assert.deepEqual(result, { deleted: 0, failed: 0, skipped: 0, cancelled: 2 });
+  assert.deepEqual(log, []);
+});
